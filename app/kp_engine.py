@@ -1,52 +1,50 @@
+# From kp-astrology 0.2.0, engine.py. Change it there; see tools/engine_from_package.py.
 """
-KP Astrology Engine — Phase 1 + 2
-Krishnamurti Paddhati: KP-New ayanamsa, sidereal zodiac, Placidus houses.
+The astronomical core: sidereal positions, Placidus cusps, and the lord chain.
 
-Provides:
-  - Astronomical foundation (planets + cusps) via Swiss Ephemeris (JPL DE441
-    data files; see EPHE_PATH below)
-  - The 249 sub-lord division table (Vimshottari-proportioned)
-  - resolve_lords(longitude) -> full Sign / Star / Sub / Sub-Sub lord chain
+  - planets and cusps from the Swiss Ephemeris, Krishnamurti ayanamsa
+  - the 249 sub-lord division of the zodiac, in exact fractions
+  - resolve_lords(longitude) -> sign / star / sub / sub-sub lord
 
-This is the deterministic core. No interpretation here — only verifiable math.
+No interpretation here, only calculation. Times are Julian Days in UT; the
+friendly interface that takes dates and time zones is chart.KPChart.
 """
 
 import os
 import pathlib
 import math
+import threading
+import warnings
 import swisseph as swe
 from bisect import bisect_right
 from fractions import Fraction
 from dataclasses import dataclass, field
-from typing import List, Tuple, Optional
+from datetime import datetime, timedelta
+from typing import Dict, List, Tuple, Optional
 
 # ----------------------------------------------------------------------------
 # 0. Ephemeris source
 # ----------------------------------------------------------------------------
-# The .se1 data files (installed by install_ephemeris.sh) carry Astrodienst's
-# compressed JPL DE441 ephemeris -- sub-milliarcsecond accuracy, versus the
-# ~1 arcsecond of the Moshier analytical fallback we used before. JHora and
-# most desktop Jyotish software use these same files, so validating against
-# them now compares method against method rather than ephemeris against
-# ephemeris.
+# The .se1 files in ephe/ carry Astrodienst's compressed JPL ephemeris for
+# 1800-2399. Set the environment variable SE_EPHE_PATH to use other files.
 #
-# IMPORTANT: Swiss Ephemeris does NOT raise an error when the data files are
-# missing. It silently falls back to Moshier and returns plausible positions.
-# ephemeris_in_use() below reads the flag actually returned, which is the only
-# reliable way to know; main.py logs it at startup and check_ephemeris.py
-# reports it on demand.
-#
-# set_ephe_path applies to the CALLING THREAD only (Swiss Ephemeris keeps its
-# state per thread), and the web server answers requests in other threads than
-# the one importing this module. The library reads SE_EPHE_PATH from the
-# environment in every thread that has not set a path, so exporting it covers
-# them all; without this, requests silently ran on the Moshier fallback.
+# Two traps, both handled in _setup() and _calc():
+#  * The library keeps its data path and its ayanamsa PER THREAD. Setting them
+#    at import covers only the importing thread, so they are set on use.
+#  * When the files cannot be read it raises no error; it falls back to a less
+#    exact built-in ephemeris. We look at the flag it returns, and warn.
 EPHE_PATH = os.environ.get("SE_EPHE_PATH") or str(
     pathlib.Path(__file__).resolve().parent.parent / "ephe")
 os.environ["SE_EPHE_PATH"] = EPHE_PATH
 swe.set_ephe_path(EPHE_PATH)
+_thread = threading.local()
 
-# Every Swiss Ephemeris call in the project takes its source flag from here.
+
+class EphemerisWarning(UserWarning):
+    """Positions came from the less exact built-in ephemeris."""
+
+
+# Every Swiss Ephemeris call in the package takes its source flag from here.
 EPHE_FLAG = swe.FLG_SWIEPH
 
 # ---- position convention -----------------------------------------------
@@ -60,8 +58,8 @@ EPHE_FLAG = swe.FLG_SWIEPH
 # Ephemeris) for a test birth, where TRUE positions reproduce all
 # nine bodies to within 0.06 arc-seconds, leaving only a constant 0.83"
 # ayanamsa difference; apparent positions were out by up to 23.7" with the
-# scatter pattern characteristic of aberration. AstroSage also sits closer to
-# true than to apparent. Set to 0 to revert to apparent positions.
+# scatter pattern characteristic of aberration. Set to 0 to revert
+# to apparent positions.
 #
 # NOTE this flag is deliberately NOT applied to swe.rise_trans in day_lord():
 # sunrise is an observed event, so the APPARENT position of the Sun is the
@@ -171,7 +169,7 @@ PLANETS = [
 
 @dataclass
 class SubDivision:
-    """One of the 249 sub-lord segments of the zodiac."""
+    """One sub: a stretch of the zodiac with one star lord and one sub lord."""
     start: float          # absolute zodiac longitude, degrees [0,360)
     end: float
     nakshatra: str
@@ -184,15 +182,10 @@ class SubDivision:
 
 
 def build_sub_table() -> List[SubDivision]:
-    """
-    Each nakshatra (13°20') is divided into 9 SUB segments. The size of each
-    sub is proportional to that planet's Vimshottari years (years/120 * span).
-    The sub sequence STARTS with the star lord itself, then proceeds in
-    Vimshottari order. This produces 27 * 9 = 243 segments... but adjacent
-    same-lord boundaries are NOT merged, so the canonical count cited is 249
-    when counting distinct (sign-crossing) pieces. We keep all 243 raw subs;
-    sign-crossing is handled at resolution time.
-    """
+    """The 243 subs: each nakshatra (13 deg 20 min) divided into 9 parts in
+    proportion to the Vimshottari years, starting with its own star lord.
+    Splitting the subs that cross a sign boundary gives the familiar 249; see
+    build_horary_249()."""
     order_names = [p[0] for p in VIMSHOTTARI_ORDER]
     order_years = {p[0]: p[1] for p in VIMSHOTTARI_ORDER}
 
@@ -290,23 +283,6 @@ def _norm(lon: float) -> float:
     return lon % 360.0
 
 
-def _sub_sub_lord(longitude: float, parent: SubDivision) -> str:
-    """Divide a SUB segment again by Vimshottari proportion, starting at the
-    sub lord, to get the sub-sub lord at this longitude."""
-    order_names = [p[0] for p in VIMSHOTTARI_ORDER]
-    order_years = {p[0]: p[1] for p in VIMSHOTTARI_ORDER}
-    span = parent.end - parent.start
-    start_pos = order_names.index(parent.sub_lord)
-    cursor = parent.start
-    for k in range(9):
-        ssl = order_names[(start_pos + k) % 9]
-        ss_span = (order_years[ssl] / VIMSHOTTARI_TOTAL) * span
-        if longitude < cursor + ss_span + 1e-9:
-            return ssl
-        cursor += ss_span
-    return order_names[(start_pos + 8) % 9]  # fallback last
-
-
 def nakshatra_of(longitude: float) -> Tuple[int, float, float]:
     """(index 0-26, start, end) of the nakshatra containing this longitude,
     read from the same exact tables resolve_lords uses.
@@ -388,7 +364,58 @@ class Chart:
 
 
 def _setup():
+    """Prepare the CURRENT THREAD: data path once, ayanamsa every time (other
+    code in the same thread may have chosen a different one meanwhile)."""
+    if not getattr(_thread, "ready", False):
+        swe.set_ephe_path(EPHE_PATH)
+        _thread.ready = True
     swe.set_sid_mode(swe.SIDM_KRISHNAMURTI)
+
+
+def _calc(jd: float, body: int, flags: int):
+    """swe.calc_ut, noticing when the data files were not used."""
+    xx, used = swe.calc_ut(jd, body, flags)
+    if not used & swe.FLG_SWIEPH and body != swe.MEAN_NODE:
+        # The path may have been changed elsewhere in this thread: set, retry.
+        swe.set_ephe_path(EPHE_PATH)
+        xx, used = swe.calc_ut(jd, body, flags)
+        if not used & swe.FLG_SWIEPH:
+            warnings.warn("Swiss Ephemeris data files not used for this date "
+                          f"(folder: {EPHE_PATH}); positions are accurate to "
+                          "about 1-3 arcseconds. The files included cover "
+                          "1800 to 2399.", EphemerisWarning, stacklevel=3)
+    return xx
+
+
+def _houses(jd: float, latitude: float, longitude_geo: float) -> List[float]:
+    """The 12 sidereal Placidus cusps."""
+    if not (-90.0 <= latitude <= 90.0 and -180.0 <= longitude_geo <= 180.0):
+        raise ValueError("latitude must be -90..90 and longitude -180..180")
+    try:
+        cusps, _ascmc = swe.houses_ex(jd, latitude, longitude_geo, b'P',
+                                      swe.FLG_SIDEREAL)
+    except swe.Error as err:
+        raise ValueError("Placidus houses, which KP uses, do not exist inside "
+                         "the polar circles") from err
+    return [_norm(c) for c in cusps[:12]]
+
+
+def _planets_at(jd: float, cusp_lons: List[float]) -> List["PlanetPosition"]:
+    """All nine grahas at a moment, placed in the given houses."""
+    flags = swe.FLG_SIDEREAL | swe.FLG_SPEED | EPHE_FLAG | POSITION_FLAG
+    raw = []
+    for name, pid in PLANETS:
+        xx = _calc(jd, pid, flags)
+        raw.append((name, _norm(xx[0]), xx[3] < 0))
+    raw.append(("Ketu", _norm(raw[-1][1] + 180.0), raw[-1][2]))
+    return [PlanetPosition(name=n, longitude=lon, retrograde=retro,
+                           house=_which_house(lon, cusp_lons),
+                           chain=resolve_lords(lon)) for n, lon, retro in raw]
+
+
+def _cusps_from(cusp_lons: List[float]) -> List["CuspPosition"]:
+    return [CuspPosition(house=i + 1, longitude=lon, chain=resolve_lords(lon))
+            for i, lon in enumerate(cusp_lons)]
 
 
 def _which_house(lon: float, cusp_lons: List[float]) -> int:
@@ -417,37 +444,9 @@ def compute_chart_jd(jd: float, latitude: float, longitude_geo: float) -> Chart:
     """Build a fully-resolved KP chart for a given Julian Day (UT) and place.
     This is the shared core used by natal, horary, and transit computations."""
     _setup()
-    flags = swe.FLG_SIDEREAL | swe.FLG_SPEED | EPHE_FLAG | POSITION_FLAG
-    ayan = swe.get_ayanamsa_ut(jd)
-
-    cusps_raw, ascmc = swe.houses_ex(jd, latitude, longitude_geo, b'P',
-                                     swe.FLG_SIDEREAL)
-    cusp_lons = [_norm(c) for c in cusps_raw[:12]]
-
-    cusps: List[CuspPosition] = []
-    for i in range(12):
-        cusps.append(CuspPosition(house=i + 1, longitude=cusp_lons[i],
-                                  chain=resolve_lords(cusp_lons[i])))
-
-    planets: List[PlanetPosition] = []
-    for name, pid in PLANETS:
-        res = swe.calc_ut(jd, pid, flags)
-        plon = _norm(res[0][0])
-        speed = res[0][3]
-        retro = speed < 0
-        planets.append(PlanetPosition(
-            name=name, longitude=plon, retrograde=retro,
-            house=_which_house(plon, cusp_lons),
-            chain=resolve_lords(plon)))
-
-    rahu = next(p for p in planets if p.name == "Rahu")
-    ketu_lon = _norm(rahu.longitude + 180.0)
-    planets.append(PlanetPosition(
-        name="Ketu", longitude=ketu_lon, retrograde=rahu.retrograde,
-        house=_which_house(ketu_lon, cusp_lons),
-        chain=resolve_lords(ketu_lon)))
-
-    return Chart(jd_ut=jd, ayanamsa=ayan, planets=planets, cusps=cusps)
+    cusp_lons = _houses(jd, latitude, longitude_geo)
+    return Chart(jd_ut=jd, ayanamsa=swe.get_ayanamsa_ut(jd),
+                 planets=_planets_at(jd, cusp_lons), cusps=_cusps_from(cusp_lons))
 
 
 def compute_chart(year, month, day, hour, minute, second,
@@ -458,20 +457,99 @@ def compute_chart(year, month, day, hour, minute, second,
     return compute_chart_jd(jd, latitude, longitude_geo)
 
 
+def longitude_and_speed(jd: float, name: str) -> Tuple[float, float]:
+    """Sidereal (KP) longitude of a planet, and its motion in degrees a day."""
+    _setup()
+    xx = _calc(jd, dict(PLANETS)[name],
+               swe.FLG_SIDEREAL | swe.FLG_SPEED | EPHE_FLAG | POSITION_FLAG)
+    return _norm(xx[0]), xx[3]
+
+
 def sun_longitude(jd: float) -> float:
     """Sidereal (KP) longitude of the Sun at a Julian Day."""
-    _setup()
-    res = swe.calc_ut(jd, swe.SUN,
-                      swe.FLG_SIDEREAL | EPHE_FLAG | POSITION_FLAG)
-    return _norm(res[0][0])
+    return longitude_and_speed(jd, "Sun")[0]
 
 
 def moon_longitude(jd: float) -> float:
     """Sidereal (KP) longitude of the Moon at a Julian Day."""
+    return longitude_and_speed(jd, "Moon")[0]
+
+
+def from_jd(jd: float) -> datetime:
+    """Julian Day (UT) -> date and time in UT, without a tzinfo."""
+    return datetime(2000, 1, 1, 12) + timedelta(days=jd - 2451545.0)
+
+
+def _last(inside, a: float, b: float) -> float:
+    """Where a condition that holds at a and not at b stops, to a second."""
+    while abs(b - a) > 1e-5:
+        m = (a + b) / 2.0
+        if inside(m):
+            a = m
+        else:
+            b = m
+    return (a + b) / 2.0
+
+
+def retrograde_ends(name: str, jd: float) -> Tuple[float, float]:
+    """For a planet that is retrograde at jd, the two moments KP horary asks
+    about: when it turns direct, and when it then passes the point where it had
+    turned back. Both as Julian Days."""
+    def backward(t):
+        return longitude_and_speed(t, name)[1] < 0
+
+    def station(step):
+        t = jd
+        while backward(t + step):
+            t += step
+        return _last(backward, t, t + step)
+
+    point = longitude_and_speed(station(-1.0), name)[0]
+    direct = station(1.0)
+
+    def not_there_yet(t):
+        return (longitude_and_speed(t, name)[0] - point) % 360.0 > 180.0
+    t = direct
+    while not_there_yet(t + 1.0):
+        t += 1.0
+    return direct, _last(not_there_yet, t, t + 1.0)
+
+
+def cusp_margins(jd: float, latitude: float, longitude_geo: float,
+                 limit: float = 3600.0) -> Dict[int, Tuple[float, float]]:
+    """How exact must the time be? For each cusp, the seconds by which the
+    moment could be (earlier, later) before the cusp's sub lord changes. Looked
+    for up to `limit` seconds either way."""
     _setup()
-    res = swe.calc_ut(jd, swe.MOON,
-                      swe.FLG_SIDEREAL | EPHE_FLAG | POSITION_FLAG)
-    return _norm(res[0][0])
+    starts = [s.start for s in _SUB_TABLE]
+    subs = [_SUB_TABLE[bisect_right(starts, lon) - 1]
+            for lon in _houses(jd, latitude, longitude_geo)]
+
+    def same_sub(i, seconds):
+        lon = _houses(jd + seconds / 86400.0, latitude, longitude_geo)[i]
+        return subs[i].start <= lon < subs[i].end
+
+    margins = {}
+    found = {-1: {}, 1: {}}
+    for way in (-1, 1):
+        step = 0.0
+        while len(found[way]) < 12 and step < limit:
+            nxt = step + 60.0
+            lons = _houses(jd + way * nxt / 86400.0, latitude, longitude_geo)
+            for i, lon in enumerate(lons):
+                if i not in found[way] and not subs[i].start <= lon < subs[i].end:
+                    a, b = step, nxt
+                    while b - a > 0.5:
+                        m = (a + b) / 2.0
+                        if same_sub(i, way * m):
+                            a = m
+                        else:
+                            b = m
+                    found[way][i] = a
+            step = nxt
+    for i in range(12):
+        margins[i + 1] = (found[-1].get(i, limit), found[1].get(i, limit))
+    return margins
 
 
 WEEKDAY_LORD = ["Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Sun"]
@@ -508,7 +586,8 @@ def day_lord(jd: float, latitude: float, longitude_geo: float) -> str:
 # ----------------------------------------------------------------------------
 # The querent picks a number 1..249. Each number maps to one sub-division of the
 # zodiac (the 249 arise because sub boundaries split across sign boundaries).
-# The number fixes the Ascendant degree; planets are placed for the query moment.
+# The number fixes the Ascendant degree (the beginning of the division); planets
+# are placed for the query moment.
 
 def build_horary_249() -> List[dict]:
     """Return the canonical 249-row KP horary table in zodiacal order. Each row
@@ -542,15 +621,16 @@ def build_horary_249() -> List[dict]:
 
 
 _HORARY_249 = build_horary_249()
+_STARTS_249 = [r["start"] for r in _HORARY_249]
 
 
 def horary_ascendant_longitude(number: int) -> float:
-    """Map a horary number 1..249 to the Ascendant longitude (mid-point of the
-    corresponding sub-division)."""
+    """The ascendant for a horary number, 1 to 249: the BEGINNING of its
+    division, as Krishnamurti takes it. In Reader III his number 145 is Libra
+    29-26-40 (pp. 368-372) and his number 206 Capricorn 26-06-40 (p. 492)."""
     if not (1 <= number <= len(_HORARY_249)):
         raise ValueError(f"Horary number must be 1..{len(_HORARY_249)}")
-    r = _HORARY_249[number - 1]
-    return (r["start"] + r["end"]) / 2.0
+    return _HORARY_249[number - 1]["start"]
 
 
 def ephemeris_in_use() -> str:

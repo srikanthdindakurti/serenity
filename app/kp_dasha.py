@@ -1,12 +1,12 @@
+# From kp-astrology 0.2.0, dasha.py. Change it there; see tools/engine_from_package.py.
 """
-KP Astrology Engine — Phase 5
-Vimshottari Dasha timeline: Mahadasha -> Bhukti -> Antara -> Sukshma.
+Vimshottari dasha: Maha > Bhukti > Antara > Sukshma > Prana.
 
 Computed from the Moon's exact sidereal longitude at birth. Uses the standard
 KP convention of 365.25 days per dasha-year and proportional balance at birth
 (the fraction of the birth nakshatra the Moon has yet to traverse).
 
-The same Vimshottari order that builds the 249 sub-table (Phase 2) drives the
+The same Vimshottari order that builds the 249 sub-table (kp_engine.py) drives the
 dasha sequence here, so the two are guaranteed consistent.
 """
 
@@ -48,7 +48,7 @@ def _moon_balance(moon_longitude: float):
     """Return (starting_lord, elapsed_fraction, remaining_years_of_first_maha).
     elapsed_fraction = portion of the birth nakshatra already traversed.
 
-    The nakshatra comes from kp_engine.nakshatra_of(), NOT from a local
+    The nakshatra comes from engine.nakshatra_of(), NOT from a local
     int(lon // NAKSHATRA_SPAN): that division rounds the wrong way on a
     boundary, and the timeline would then start from a different lord than
     the chart shows for the Moon. One source of truth keeps them identical."""

@@ -19,8 +19,7 @@ real: the forward view decides promise and timing, while the backward view
 drives the displayed table and the transit trigger set. A planet could decide
 a verdict on a house it is not listed under.
 
-This also checks the tier structure, node agency, and the orb shared between
-kp_significators and kp_ruling.
+This also checks the tier structure, and for whom Rahu and Ketu act.
 
 Exit code 0 = everything agrees.
 """
@@ -33,7 +32,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import kp_engine as kp                                     # noqa: E402
 import kp_significators as sig                             # noqa: E402
-import kp_ruling as rul                                    # noqa: E402
 
 NODES = {"Rahu", "Ketu"}
 N_CHARTS = 400
@@ -131,15 +129,28 @@ def main():
     if not agency_ok:
         failures.append("agency")
 
-    # 4. one conjunction orb across the whole system
-    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                            "kp_ruling.py"), encoding="utf-8").read()
-    orb_ok = ("CONJUNCTION_ORB" in src
-              and abs(sig.CONJUNCTION_ORB - (3 + 20 / 60)) < 1e-12)
-    print(f"  [{'OK  ' if orb_ok else 'FAIL'}] conjunction orb is one pada "
-          f"({sig.CONJUNCTION_ORB:.4f} deg) and shared with kp_ruling")
-    if not orb_ok:
-        failures.append("orb")
+    # 4. whom a node acts for: the lord of its sign always, the planets aspecting
+    #    it from sign to sign, and those in its sign within one pada
+    ahead = {"Mars": (3, 6, 7), "Jupiter": (4, 6, 8), "Saturn": (2, 6, 9)}
+    who_ok = abs(sig.CONJUNCTION_ORB - (3 + 20 / 60)) < 1e-12
+    for ch in cs[:120]:
+        idx = sig.build_index(ch)
+        for node in NODES:
+            n = idx.planet_by_name[node]
+            at = int(n.longitude // 30)
+            expect = {n.chain.sign_lord}
+            for p in ch.planets:
+                if p.name not in NODES:
+                    sign = int(p.longitude // 30)
+                    if ((sign == at and abs(p.longitude - n.longitude) <= sig.CONJUNCTION_ORB)
+                            or (at - sign) % 12 in ahead.get(p.name, (6,))):
+                        expect.add(p.name)
+            if set(sig.node_represents(node, ch, idx)) != expect:
+                who_ok = False
+    print(f"  [{'OK  ' if who_ok else 'FAIL'}] nodes act for their sign lord, the planets "
+          "aspecting them and those joined to them")
+    if not who_ok:
+        failures.append("acts for")
 
     # 5. strength ordering honours tier, then own-star, then empty-star
     order_ok = True

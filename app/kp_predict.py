@@ -1,7 +1,8 @@
+# From kp-astrology 0.2.0, events.py. Change it there; see tools/engine_from_package.py.
 """
-KP Astrology Engine — Prediction (corrected)
+Is a matter promised, and which dasha periods cover its houses?
 
-Two-stage KP logic with the sub-lord gatekeeper and the retrograde rule applied.
+Two-stage KP logic with the sub-lord gatekeeper.
 
 PROMISE (is the matter possible?):
   - Classical rule: the Cuspal Sub Lord (CSL) of the PRIMARY house is promised if
@@ -10,12 +11,12 @@ PROMISE (is the matter possible?):
   - Gatekeeper: the CSL's OWN sub lord modulates the matter; if it signifies the
     negating houses the promise is weakened (and, when the CSL itself barely
     touches the group, effectively denied).
-  - Retrograde: INFORMATIONAL ONLY. Mainstream KP (and KSK's mature view) holds
-    that retrogression does not change a planet's significations -- it sits in the
-    same star and sub, so it signifies the same houses. It is surfaced as a caution
-    (a minority view sees delay until the planet turns direct) but does NOT deny.
-  - A matter is "denied" only when the CSL signifies NONE of the event's houses,
-    or barely touches them while its sub lord obstructs and a negating house shows.
+  - A matter is "denied" when the CSL signifies NONE of the event's houses, or
+    barely touches them while its sub lord obstructs and a negating house shows.
+  - Retrograde planets: in a birth chart KP does not consider retrogression. In
+    HORARY it decides (Reader VI, "Strength of planets"): a sub lord in the star
+    of a retrograde planet means the matter fails, and a sub lord that is itself
+    retrograde, in the star of a direct planet, means it comes after a delay.
 
 TIMING (when?):
   - The matter fructifies in the conjoined Dasha-Bhukti-Antara whose lords each
@@ -43,7 +44,7 @@ class EventFormula:
         return [self.primary] + self.supporting
 
 
-# House groupings from standard KP tables (Krishnamurti Reader / AstroSage).
+# House groupings from standard KP tables.
 EVENT_FORMULAS: Dict[str, EventFormula] = {
     "marriage":        EventFormula("Marriage", 7, [2, 11], negating=[1, 6, 10]),
     "love_marriage":   EventFormula("Love marriage", 5, [7, 11], negating=[6, 10]),
@@ -61,6 +62,18 @@ EVENT_FORMULAS: Dict[str, EventFormula] = {
 }
 
 
+def formula(event) -> EventFormula:
+    """The EventFormula for a key such as 'marriage'; an EventFormula of your
+    own is returned as it is."""
+    if isinstance(event, EventFormula):
+        return event
+    try:
+        return EVENT_FORMULAS[event]
+    except KeyError:
+        raise ValueError(f"unknown event {event!r}; use one of "
+                         f"{', '.join(EVENT_FORMULAS)} or an EventFormula") from None
+
+
 @dataclass
 class PromiseResult:
     event: str
@@ -72,9 +85,12 @@ class PromiseResult:
     group_missing: List[int]
     negation_hit: List[int]
     gatekeeper: str            # supports / neutral / denies (CSL's sub lord)
-    retro_block: bool          # CSL star lord retrograde -> no fructification
     strength: str              # strong / partial / weak / denied
     note: str
+    # Horary only:
+    retro_block: bool = False                  # CSL in the star of a retrograde planet: denied
+    turns_direct: Optional[datetime] = None    # CSL itself retrograde: when it turns direct,
+    not_before: Optional[datetime] = None      # and when it passes the point where it had turned back
 
 
 def _csl_significations(house: int, chart: kp.Chart, idx: sig.ChartIndex) -> Set[int]:
@@ -86,8 +102,10 @@ def _csl_significations(house: int, chart: kp.Chart, idx: sig.ChartIndex) -> Set
     return sig.houses_signified_by_planet(csl, chart, idx)
 
 
-def assess_promise(event_key: str, chart: kp.Chart, idx: sig.ChartIndex) -> PromiseResult:
-    f = EVENT_FORMULAS[event_key]
+def assess_promise(event_key: str, chart: kp.Chart, idx: sig.ChartIndex,
+                   horary: bool = False) -> PromiseResult:
+    """`horary` applies the retrograde rule. The dates it returns are in UT."""
+    f = formula(event_key)
     cusp = next(c for c in chart.cusps if c.house == f.primary)
     csl = cusp.chain.sub_lord
     csl_star_lord = idx.star_lord_of.get(csl, "")
@@ -102,19 +120,6 @@ def assess_promise(event_key: str, chart: kp.Chart, idx: sig.ChartIndex) -> Prom
     # Gatekeeper: CSL's own sub lord.
     gate = sig.gatekeeper_verdict(csl, group, negating, chart, idx) \
         if csl in idx.planet_by_name else "neutral"
-
-    # Retrograde: informational only (see module docstring). Mainstream KP holds
-    # retrogression does not change significations, so it does NOT deny the matter.
-    #
-    # The nodes are excluded. Rahu and Ketu move retrograde permanently, so
-    # flagging "star lord retrograde" whenever the CSL happens to sit in a
-    # node's constellation says nothing at all about the chart -- it fired on
-    # a third of all verdicts, two thirds of them for this reason alone. A
-    # caution that common is noise, and noise in a caution is worse than
-    # silence: it trains the reader to ignore it.
-    retro_block = False
-    if csl_star_lord in idx.planet_by_name and csl_star_lord not in ("Rahu", "Ketu"):
-        retro_block = idx.planet_by_name[csl_star_lord].retrograde
 
     # PROMISE is decided by whether the CSL connects to the event group at all.
     cover_n = len(covered)
@@ -139,6 +144,16 @@ def assess_promise(event_key: str, chart: kp.Chart, idx: sig.ChartIndex) -> Prom
         else:
             strength = "weak"
 
+    def retrograde(name):           # the nodes always are, and do not count
+        return name not in sig.NODES and name in idx.planet_by_name \
+            and idx.planet_by_name[name].retrograde
+    retro_block, turns_direct, not_before = False, None, None
+    if horary and promised:
+        if retrograde(csl_star_lord):
+            promised, strength, retro_block = False, "denied", True
+        elif retrograde(csl):
+            turns_direct, not_before = map(kp.from_jd, kp.retrograde_ends(csl, chart.jd_ut))
+
     bits = [f"CSL of H{f.primary} = {csl} (star lord {csl_star_lord})",
             f"signifies {sorted(signified)}",
             f"covers {covered} of group {sorted(group)}",
@@ -146,15 +161,17 @@ def assess_promise(event_key: str, chart: kp.Chart, idx: sig.ChartIndex) -> Prom
     if neg_hit:
         bits.append(f"negation hit {neg_hit}")
     if retro_block:
-        bits.append("CSL star lord retrograde (classical caution; does not deny in mainstream KP)")
-    note = "; ".join(bits)
+        bits.append(f"star lord {csl_star_lord} is retrograde: denied in horary")
+    if not_before:
+        bits.append(f"{csl} is retrograde: not before {not_before:%Y-%m-%d}")
 
     return PromiseResult(event=f.name, promised=promised, csl=csl,
                          csl_star_lord=csl_star_lord,
                          csl_signifies=sorted(signified), group_covered=covered,
                          group_missing=missing, negation_hit=neg_hit,
-                         gatekeeper=gate, retro_block=retro_block,
-                         strength=strength, note=note)
+                         gatekeeper=gate, strength=strength, note="; ".join(bits),
+                         retro_block=retro_block, turns_direct=turns_direct,
+                         not_before=not_before)
 
 
 # ----------------------------------------------------------------------------
@@ -182,7 +199,7 @@ def _lord_signifies(lord: str, chart: kp.Chart, idx: sig.ChartIndex) -> Set[int]
 
 def find_timing_windows(event_key: str, chart, idx, timeline,
                         from_dt, to_dt, level=3, min_score=1.0) -> List[TimingWindow]:
-    f = EVENT_FORMULAS[event_key]
+    f = formula(event_key)
     group = set(f.group)
     windows: List[TimingWindow] = []
 
@@ -243,8 +260,10 @@ class EventAnalysis:
 
 
 def analyze_event(event_key, chart, idx, timeline, birth_dt,
-                  horizon_years=90.0, level=3) -> EventAnalysis:
-    promise = assess_promise(event_key, chart, idx)
+                  horizon_years=90.0, level=3,
+                  promise: Optional[PromiseResult] = None) -> EventAnalysis:
+    """`promise`: the result of assess_promise, if you already have it."""
+    promise = promise or assess_promise(event_key, chart, idx)
     windows: List[TimingWindow] = []
     if promise.promised:
         to_dt = birth_dt + timedelta(days=horizon_years * kd.DAYS_PER_YEAR)

@@ -1,25 +1,32 @@
+# From kp-astrology 0.2.0, horary.py. Change it there; see tools/engine_from_package.py.
 """
-KP Astrology Engine — Horary (Prashna), the 1-249 number method
+Horary (Prashna) by number, 1 to 249.
 
-Krishnamurti's signature technique: the querent names a number 1..249. That
-number fixes the Ascendant (it selects one of the 249 sub-divisions of the
-zodiac); planets are placed for the exact moment and place the question is asked.
-The matter is then judged exactly like a natal chart — promise via the relevant
-Cuspal Sub Lord, timing via dasha + Ruling Planets.
+Krishnamurti's signature technique: the querent names a number from 1 to 249.
+The number fixes the Ascendant; the planets are those of the exact moment and
+place at which the question is judged.
 
-The horary chart is built by:
-  1. mapping the number -> Ascendant longitude (mid-point of its sub-division),
-  2. erecting Placidus cusps from that Ascendant (KP "cuspal" horary uses the
-     Ascendant as cusp 1 and derives the rest from the local sidereal time of
-     the moment so house sizes are realistic),
-  3. placing the planets at their positions for the query moment.
+The chart:
+  1. the Ascendant is the BEGINNING of the number's division (engine.
+     horary_ascendant_longitude gives his printed examples),
+  2. the other cusps are the Placidus cusps that belong to that Ascendant at
+     the latitude of the place,
+  3. the planets are at their positions for the moment.
 
-This module reuses the same significator/promise machinery as the natal engine.
+The judgment, from the sub lord of the matter's main cusp (Reader VI):
+  - it must signify the matter;
+  - if it is in the star of a RETROGRADE planet, the answer is no;
+  - if it is itself retrograde, in the star of a direct planet, the matter comes
+    after a delay: once the planet is direct again and has passed the point
+    where it had turned back.
+Rahu and Ketu, which always move backwards, do not count as retrograde. In a
+birth chart KP does not consider retrogression at all.
 """
 
-from dataclasses import dataclass
-from datetime import datetime
-from typing import Optional
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta
+from fractions import Fraction
+from typing import List
 import swisseph as swe
 import kp_engine as kp
 import kp_significators as sig
@@ -37,8 +44,7 @@ class HoraryChart:
 
 
 def cusps_for_ascendant(asc_target: float, latitude: float,
-                        longitude_geo: float, jd: float,
-                        max_iter: int = 60):
+                        longitude_geo: float, jd: float) -> List[float]:
     """Placidus cusps belonging to a GIVEN sidereal Ascendant at a place.
 
     KP horary takes the Ascendant from the querent's number, so the houses
@@ -57,32 +63,38 @@ def cusps_for_ascendant(asc_target: float, latitude: float,
     """
     kp._setup()
 
-    def asc_at(j: float) -> float:
-        c, _ascmc = swe.houses_ex(j, latitude, longitude_geo, b'P',
-                                  swe.FLG_SIDEREAL)
-        return kp._norm(c[0])
-
     def cusps_at(j: float):
-        c, _ascmc = swe.houses_ex(j, latitude, longitude_geo, b'P',
-                                  swe.FLG_SIDEREAL)
-        return [kp._norm(x) for x in c[:12]]
+        return kp._houses(j, latitude, longitude_geo)
+
+    def asc_at(j: float) -> float:
+        return cusps_at(j)[0]
 
     t0 = jd
     a0 = asc_at(t0)
     want = kp._norm(asc_target - a0)          # 0 .. 360, measured from t0
-    if want == 0.0:
-        return cusps_at(t0)
 
     lo, hi = t0, t0 + 1.00274                 # one sidereal day
-    for _ in range(max_iter):
+    for _ in range(50):                       # to the last bit of a Julian Day
         mid = (lo + hi) / 2.0
         if kp._norm(asc_at(mid) - a0) < want:
             lo = mid
         else:
             hi = mid
-        if (hi - lo) * 86400.0 < 1e-6:        # a microsecond of time
-            break
-    return cusps_at((lo + hi) / 2.0)
+    cusps = cusps_at((lo + hi) / 2.0)
+    # The Ascendant sits exactly ON a boundary, so the last trace of rounding
+    # would decide its sub lord, and that of the opposite cusp. Set both.
+    cusps[0], cusps[6] = kp._norm(asc_target), _opposite(asc_target)
+    return cusps
+
+
+def _opposite(lon: float) -> float:
+    """The point opposite. Every division begins at a whole ninth of a degree;
+    from there the opposite point is worked out exactly, because plain addition
+    can fall a hair short of a boundary and into the wrong sub."""
+    ninths = round(lon * 9)
+    if abs(lon * 9 - ninths) < 1e-9:
+        return kp._boundary(Fraction((ninths + 1620) % 3240, 9))
+    return kp._norm(lon + 180.0)
 
 
 def build_horary_chart(number: int, jd: float,
@@ -96,63 +108,41 @@ def build_horary_chart(number: int, jd: float,
     asc_lon = kp.horary_ascendant_longitude(number)
     cusp_lons = cusps_for_ascendant(asc_lon, latitude, longitude_geo, jd)
 
-    cusps = [kp.CuspPosition(house=i + 1, longitude=cusp_lons[i],
-                             chain=kp.resolve_lords(cusp_lons[i]))
-             for i in range(12)]
-
-    flags = (swe.FLG_SIDEREAL | swe.FLG_SPEED | kp.EPHE_FLAG
-             | kp.POSITION_FLAG)   # route through kp_engine's constants
-    planets = []
-    for name, pid in kp.PLANETS:
-        res = swe.calc_ut(jd, pid, flags)
-        plon = kp._norm(res[0][0])
-        planets.append(kp.PlanetPosition(
-            name=name, longitude=plon, retrograde=res[0][3] < 0,
-            house=kp._which_house(plon, cusp_lons),
-            chain=kp.resolve_lords(plon)))
-    rahu = next(p for p in planets if p.name == "Rahu")
-    ketu_lon = kp._norm(rahu.longitude + 180.0)
-    planets.append(kp.PlanetPosition(
-        name="Ketu", longitude=ketu_lon, retrograde=rahu.retrograde,
-        house=kp._which_house(ketu_lon, cusp_lons),
-        chain=kp.resolve_lords(ketu_lon)))
-
     chart = kp.Chart(jd_ut=jd, ayanamsa=swe.get_ayanamsa_ut(jd),
-                     planets=planets, cusps=cusps)
+                     planets=kp._planets_at(jd, cusp_lons),
+                     cusps=kp._cusps_from(cusp_lons))
     return HoraryChart(number=number, chart=chart, ascendant_longitude=asc_lon)
 
 
 def judge_horary(number: int, when: datetime, tz_offset_hours: float,
                  latitude: float, longitude_geo: float,
                  event_key: str) -> dict:
-    """Full horary judgment for a question mapped to an event formula."""
+    """Full horary judgment for a question mapped to an event formula. `when`
+    and the periods returned are local times at tz_offset_hours."""
     jd = kp.julian_day(when.year, when.month, when.day, when.hour,
                        when.minute, when.second, tz_offset_hours)
     hc = build_horary_chart(number, jd, latitude, longitude_geo)
     idx = sig.build_index(hc.chart)
 
-    # Promise from the relevant Cuspal Sub Lord.
-    promise = kpr.assess_promise(event_key, hc.chart, idx)
+    promise = kpr.assess_promise(event_key, hc.chart, idx, horary=True)
+    to_local = timedelta(hours=tz_offset_hours)
+    if promise.not_before:
+        promise = replace(promise, turns_direct=promise.turns_direct + to_local,
+                          not_before=promise.not_before + to_local)
 
-    # Dasha from the horary Moon (KP horary uses Vimshottari from Moon too).
-    moon = next(p for p in hc.chart.planets if p.name == "Moon")
-    timeline, birth_lord, _ = kd.build_dasha_timeline(when, moon.longitude,
-                                                      max_level=4)
+    # Timing: Vimshottari from the horary Moon.
+    moon = idx.planet_by_name["Moon"]
+    timeline, _lord, _elapsed = kd.build_dasha_timeline(when, moon.longitude,
+                                                        max_level=3)
+    ranked = kr.analyze_event_ranked(event_key, hc.chart, idx, timeline, when,
+                                     horizon_years=12, level=3, promise=promise)
 
-    # Ruling Planets at the query moment — the decisive horary confirmation.
+    # Ruling Planets of the moment. Those that also signify the matter are the
+    # ones whose periods and transits matter most.
     rp = rul.compute_ruling_planets(jd, latitude, longitude_geo,
                                     moment_label=when.strftime("%Y-%m-%d %H:%M"))
-
-    # Significators of the event group, for RP agreement.
-    f = kpr.EVENT_FORMULAS[event_key]
-    group_sigs = set()
-    for h in f.group:
-        for pl in sig.house_significators(h, hc.chart, idx).ranked():
-            group_sigs.add(pl)
-    agreement = rul.rp_agreement(rp, list(group_sigs))
-
-    ranked = kr.analyze_event_ranked(event_key, hc.chart, idx, timeline, when,
-                                     horizon_years=12, level=3)
+    signify = {pl for h in kpr.formula(event_key).group
+               for pl in sig.house_significators(h, hc.chart, idx).ranked()}
 
     return {
         "number": number,
@@ -161,18 +151,37 @@ def judge_horary(number: int, when: datetime, tz_offset_hours: float,
         "event": promise.event,
         "promise": promise,
         "ruling_planets": rp,
-        "rp_agreement": agreement,
-        "windows": ranked.strong,
-        "verdict": _verdict(promise, agreement),
+        "ruling_significators": [p for p in rp.ordered if p in signify],
+        "windows": kr.not_before(ranked.strong, promise.not_before),
+        "verdict": verdict(promise),
     }
 
 
-def _verdict(promise: kpr.PromiseResult, agreement: dict) -> str:
-    if not promise.promised:
-        return "No — the cuspal sub lord does not promise this matter."
-    if agreement["agree"] and promise.strength in ("strong", "partial"):
-        return ("Yes — promised by the cuspal sub lord and confirmed by the "
-                "Ruling Planets.")
-    if promise.strength == "strong":
-        return "Yes — strongly promised; Ruling-Planet confirmation is partial."
-    return "Likely yes, but with delay/conditions — promise present, confirmation mixed."
+def verdict(p: kpr.PromiseResult) -> str:
+    """The answer to a horary question in a sentence or two."""
+    against = (("a house" if len(p.negation_hit) == 1 else "houses") + " against it ("
+               + ", ".join(str(h) for h in p.negation_hit) + ")") if p.negation_hit else ""
+    if p.retro_block:
+        why = ("which is retrograde" if p.csl_star_lord != p.csl
+               else "its own, while retrograde")
+        return (f"No. The deciding sub lord, {p.csl}, is in the star of "
+                f"{p.csl_star_lord}, {why}. In KP horary such a matter does "
+                "not come about.")
+    if not p.group_covered:
+        return f"No. The deciding sub lord, {p.csl}, does not signify this matter."
+    if not p.promised:
+        return (f"No. The deciding sub lord, {p.csl}, barely signifies this matter, "
+                f"also signifies {against}, and its own sub lord works against it.")
+    if p.not_before:
+        return (f"Yes, but after a delay. The deciding sub lord, {p.csl}, signifies "
+                f"this matter but is retrograde. It turns direct on "
+                f"{p.turns_direct:%d %b %Y} and passes the point where it had "
+                f"turned back on {p.not_before:%d %b %Y}; KP expects the matter "
+                "after that.")
+    if p.strength == "weak":
+        why = (f"it also signifies {against}" if against else
+               "its own sub lord works against it" if p.gatekeeper == "denies"
+               else f"it signifies only house {p.group_covered[0]} of the matter")
+        return (f"Yes, but weakly. The deciding sub lord, {p.csl}, signifies this "
+                f"matter, but {why}.")
+    return f"Yes. The deciding sub lord, {p.csl}, signifies this matter."

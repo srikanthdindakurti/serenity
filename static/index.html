@@ -158,11 +158,13 @@
   .trig.strong { background: rgba(216,166,87,0.18); color: var(--gold); font-weight: 600; }
   .trig .arrow { opacity: .55; margin: 0 4px; }
   .trig-hrs { color: var(--text-faint); font-weight: 400; margin-left: 6px; font-size: 11.5px; }
-  .trig-partial { color: var(--text-faint); margin-left: 3px; }
+  .trig-lords { display: block; color: var(--text-faint); font-weight: 400; font-size: 11.5px; }
   .trig-note { margin-top: 7px; color: var(--text-faint); font-size: 11.5px; line-height: 1.5; }
   .trigwrap { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(49,56,105,0.5); }
   .trig-intro { color: var(--text-faint); font-size: 12px; line-height: 1.6; margin: 10px 0 4px; }
   .trig-group { margin-top: 12px; }
+  .trig-sun { color: var(--text-dim); font-size: 12px; line-height: 1.6; margin-bottom: 5px; }
+  .trig-sun b { color: var(--gold-soft); font-weight: 600; }
   .trig-group-head { color: var(--text-dim); font-size: 12px; margin-bottom: 5px; font-variant-numeric: tabular-nums; }
   .trig-more { color: var(--text-faint); font-size: 11.5px; }
   @media (max-width: 600px) { .trig { display: block; margin: 4px 0; } }
@@ -404,6 +406,7 @@
   .modebtn:hover:not(.active) { border-color: var(--gold); color: var(--gold-soft); }
   .verdict { font-family: var(--display); font-size: 22px; font-weight: 600; margin: 18px 0 10px;
     padding: 16px 18px; border-radius: 12px; line-height: 1.35; }
+  .verdict-why { color: var(--text); font-size: 15px; line-height: 1.65; margin: 0 0 12px; }
   .verdict.yes { background: rgba(111,207,151,0.1); border: 1px solid rgba(111,207,151,0.3); color: var(--good); }
   .verdict.no { background: rgba(224,122,122,0.1); border: 1px solid rgba(224,122,122,0.3); color: var(--bad); }
   .verdict.maybe { background: rgba(224,181,74,0.1); border: 1px solid rgba(224,181,74,0.3); color: var(--partial); }
@@ -755,7 +758,7 @@
 
     <div class="card">
       <div class="sec-title"><span class="num">II</span>Life Events &amp; Timing</div>
-      <div class="sec-note">KP judges each matter in two stages: whether it is <em>promised</em> (the cuspal sub lord of the primary house connects to the event's houses), then <em>when</em> it is most supported (periods where the running dasha lords jointly signify those houses).</div>
+      <div class="sec-note">KP judges each matter in two stages: whether it is <em>promised</em> (the cuspal sub lord of the primary house connects to the event's houses), then <em>when</em> it is most supported (periods where the running dasha lords jointly signify those houses). Shown are the next such periods from today, up to eight. The score only ranks the periods against each other: it is Serenity's own weighting, not part of KP and not a probability.</div>
       <div id="eventsBox"></div>
     </div>
 
@@ -765,6 +768,7 @@
       <details>
         <summary>House cusps (Placidus)</summary>
         <div class="tablewrap" style="margin-top:10px"><table id="cuspTable"></table></div>
+        <div class="trig-note">Time margin: how much earlier or later the birth could be, in minutes and seconds, before that cusp's sub lord changes.</div>
       </details>
     </div>
 
@@ -778,6 +782,7 @@
       <div class="sec-title"><span class="num">V</span>House Significators</div>
       <div class="sec-note">A (strongest) to D (weakest): planets in the star of an occupant, the occupants, planets in the star of the owner, and the owner.</div>
       <div class="tablewrap"><table id="sigTable"></table></div>
+      <div class="trig-note" id="sigNote"></div>
     </div>
 
     <div class="card" id="narrativeCard">
@@ -1189,7 +1194,13 @@ function siAspected(name, house){
   return [...new Set(out)].sort((x,y)=>x-y);
 }
 
-// opts: { houses: {sign:[n,...]}, lagnaSign, lagnaDms, planets:[{name,sign,house,dms,retro}],
+// KP counts aspects from sign to sign, whatever houses the signs hold.
+function siAspectedSigns(name, sign){
+  const i = SI_SIGNS.indexOf(sign);
+  return i < 0 ? [] : (SI_ASPECTS[name] || [7]).map(a => SI_SIGNS[(i + a - 1) % 12]);
+}
+
+// opts: { aspectSigns, houses: {sign:[n,...]}, lagnaSign, lagnaDms, planets:[{name,sign,house,dms,retro}],
 //         title, sub, note }
 function siChartHTML(o){
   const bySign = {};
@@ -1213,9 +1224,9 @@ function siChartHTML(o){
          + `<div class="s">Lagna ${esc(o.lagnaSign)} ${esc(o.lagnaDms||'')}</div>`
          + (o.sub ? `<div class="s">${esc(o.sub)}</div>` : '') + `</div>`;
 
-  let rows = `<tr><th>Planet</th><th>Degree</th><th>Aspects houses</th></tr>`;
+  let rows = `<tr><th>Planet</th><th>Degree</th><th>${o.aspectSigns ? 'Aspects signs' : 'Aspects houses'}</th></tr>`;
   o.planets.forEach(p=>{
-    const asp = siAspected(p.name, p.house);
+    const asp = o.aspectSigns ? siAspectedSigns(p.name, p.sign) : siAspected(p.name, p.house);
     rows += `<tr><td><b>${esc(p.name)}</b>${p.retro?' <span class="retro">℞</span>':''}</td>`
           + `<td class="tnum">${esc(p.dms || '—')}</td>`
           + `<td class="tnum">${asp.length ? asp.join(', ') : '—'}</td></tr>`;
@@ -1239,12 +1250,12 @@ function siChartKP(d){
     const p = byName[n];
     return { name:n, sign:p.sign, house:p.house, dms:p.dms, retro:p.retrograde };
   });
-  return siChartHTML({ houses, lagnaSign: asc.sign, lagnaDms: asc.dms, planets,
+  return siChartHTML({ aspectSigns: true, houses, lagnaSign: asc.sign, lagnaDms: asc.dms, planets,
     title: 'Rasi', sub: 'KP · Placidus cusps',
     note: 'Houses are <b>Placidus</b>: the gold number in each sign is the house cusp that falls '
-        + 'in it, so a sign can hold two cusps or none. Aspects are counted from the house each '
-        + 'planet occupies: every planet aspects the 7th from itself; Mars also the 4th and 8th, '
-        + 'Jupiter the 5th and 9th, Saturn the 3rd and 10th.' });
+        + 'in it, so a sign can hold two cusps or none. Aspects are counted from sign to sign: '
+        + 'every planet aspects the 7th sign from its own; Mars also the 4th and 8th, Jupiter the '
+        + '5th and 9th, Saturn the 3rd and 10th.' });
 }
 
 function siChartVedic(d){
@@ -1262,6 +1273,14 @@ function siChartVedic(d){
         + 'Mars also the 4th and 8th, Jupiter the 5th and 9th, Saturn the 3rd and 10th.' });
 }
 
+// "Rahu (for Jupiter, Saturn)": a node is a ruling planet only on behalf of others.
+function rulingNames(rp){
+  const acts = rp.node_agents || {};
+  return rp.ordered.map(n => esc(n) + (acts[n] ? ` (for ${acts[n].map(esc).join(', ')})` : '')).join(', ');
+}
+// 131 -> "2 min 11 s"
+function minSec(s){ return s < 60 ? `${s} s` : `${Math.floor(s/60)} min${s%60 ? ` ${s%60} s` : ''}`; }
+
 function render(d){
   // I. Chart meta
   const b = d.birth;
@@ -1278,7 +1297,7 @@ function render(d){
   if(d.ruling_planets){
     const rpr = d.ruling_planets;
     el('rpMeta').innerHTML =
-      `<span><b>Ruling Planets</b> ${rpr.ordered.join(', ')}</span>` +
+      `<span><b>Ruling Planets</b> ${rulingNames(rpr)}</span>` +
       `<span><b>Day lord</b> ${esc(rpr.day_lord)}</span>` +
       (rpr.retrograde && rpr.retrograde.length ? `<span><b>Retrograde RP</b> ${rpr.retrograde.join(', ')}</span>` : '');
   }
@@ -1301,17 +1320,26 @@ function render(d){
       : p.gatekeeper === 'denies'
         ? `<span class="gate gate-no">sub-lord vetoes</span>`
         : `<span class="gate gate-neutral">sub-lord neutral</span>`;
-    const retroNote = p.retro_block ? ` <span class="gate gate-neutral">CSL star-lord retrograde — classical caution (does not deny in KP)</span>` : '';
+    // The birth time is given to the minute. Does this verdict hang on it?
+    const mg = (d.time_margins || {})[e.promise_primary], near = [];
+    if(mg && mg.earlier < 120) near.push(`${minSec(mg.earlier)} earlier`);
+    if(mg && mg.later < 120) near.push(`${minSec(mg.later)} later`);
+    const timeNote = near.length
+      ? ` <b>The birth time matters here:</b> this sub lord changes if the birth was ${near.join(' or ')}.` : '';
     let wins = "";
     if(e.strong_windows.length){
       wins = e.strong_windows.map(w=>
         `<div class="win">
            <span class="dates">${w.start} → ${w.end}</span>
            <span class="lords">${esc(w.maha)} › ${esc(w.bhukti)} › ${esc(w.antara)} &nbsp;·&nbsp; covers ${w.group_covered.join(', ')}</span>
-           <span class="score">${(w.score*100).toFixed(0)}%</span>
+           <span class="score">score ${(w.score*100).toFixed(0)}</span>
          </div>`).join('');
     } else if(p.promised){
       wins = `<div class="win"><span class="lords">Promised, but no high-confidence window in the period scanned.</span></div>`;
+    }
+    if((e.past_windows || []).length){
+      wins += `<div class="trig-note">The last before today, to check against your life: `
+        + e.past_windows.map(w => `${w.start} → ${w.end} (${esc(w.maha)} › ${esc(w.bhukti)} › ${esc(w.antara)})`).join('; ') + `</div>`;
     }
     // Trigger windows, collapsed. Grouped under the favourable period each set
     // belongs to. Times arrive pre-formatted from the server, in the birth
@@ -1325,38 +1353,37 @@ function render(d){
       let allCount = 0, strongCount = 0;
       trigWins.forEach(w=>{ allCount += (w.triggers.total || 0);
                             strongCount += (w.triggers.strong_total || 0); });
+      const span = x => esc(x.start_display) + `<span class="arrow">&rarr;</span>` + esc(x.end_display);
       const groups = trigWins.map(w=>{
         const t = w.triggers;
         const trimmed = (t.total > t.windows.length)
-          ? ` <span class="trig-more">showing the first ${t.windows.length} of ${t.total}</span>` : '';
-        const chips = t.windows.map(x=>{
-          const en = x.end_display ? `<span class="arrow">&rarr;</span>${esc(x.end_display)}` : '';
-          const mark = (x.partial_start||x.partial_end) ? `<span class="trig-partial">*</span>` : '';
-          const hrs = x.hours ? `<span class="trig-hrs">${x.hours}h</span>` : '';
-          return `<span class="trig ${x.quality}" title="${esc((x.matches||[]).join(', '))}">${esc(x.start_display || x.date)}${en}${mark}${hrs}</span>`;
-        }).join(' ');
+          ? ` <span class="trig-more">showing ${t.windows.length} of ${t.total} Moon windows</span>` : '';
+        const sun = (t.sun || []).length
+          ? t.sun.map(x=>`<b>${span(x)}</b> (${esc(x.sign_lord)}’s sign, ${esc(x.star_lord)}’s star, sub of ${x.sub_lords.map(esc).join(', ')})`).join('; ')
+          : 'at no such point during this period';
+        const chips = t.windows.map(x=>
+          `<span class="trig ${esc(x.quality)}">${span(x)}<span class="trig-hrs">${x.hours}h</span>`
+          + `<span class="trig-lords">${esc(x.star_lord)}’s star · sub of ${x.sub_lords.map(esc).join(', ')}</span></span>`).join(' ');
         return `<div class="trig-group">
             <div class="trig-group-head">${esc(w.start)} &rarr; ${esc(w.end)}
               &nbsp;·&nbsp; ${esc(w.maha)} › ${esc(w.bhukti)} › ${esc(w.antara)}${trimmed}</div>
+            <div class="trig-sun">Sun: ${sun}</div>
             <div>${chips}</div>
           </div>`;
       }).join('');
-      const anyPartial = trigWins.some(
-        w => w.triggers.windows.some(x => x.partial_start || x.partial_end));
       trig = `<details class="trigwrap"><summary>Trigger windows &nbsp;·&nbsp; ${allCount} across `
         + `${trigWins.length} favourable period${trigWins.length>1?'s':''}`
         + (strongCount ? `, ${strongCount} strong` : '') + `</summary>`
-        + `<div class="trig-intro">The stretches inside each favourable period when the Moon `
-        + `transits a star whose lord signifies this matter &mdash; the KP trigger. The `
-        + `highlighted ones are stronger: there the Moon's sign lord and the Sun's star lord `
-        + `signify it too.` + (tzl ? ` Times in ${esc(tzl)}.` : '') + `</div>`
-        + groups
-        + (anyPartial ? `<div class="trig-note">* this star window opens before, or closes after, the favourable period &mdash; only the overlapping part of it falls inside.</div>` : '')
-        + `</details>`;
+        + `<div class="trig-intro">Within a favourable period, KP looks for the Sun, and then the `
+        + `Moon, to pass a point whose sign, star and sub belong to the lords running at that time, `
+        + `the sukshma lord included. The Sun points to the days, the Moon to the hours. The highlighted `
+        + `Moon windows are the strongest: the Sun is at such a point too.`
+        + (tzl ? ` Times in ${esc(tzl)}.` : '') + `</div>`
+        + groups + `</details>`;
     }
     return `<div class="event">
       <div class="event-head"><span class="event-name">${esc(e.name)}</span><span class="badges">${badge} ${gateNote}</span></div>
-      <div class="event-csl">Cuspal sub lord of house ${e.promise_primary} is <b>${esc(p.csl)}</b> (in star of ${esc(p.csl_star_lord)}); signifies via houses ${p.covered.join(', ')||'—'}${p.missing.length?` (missing ${p.missing.join(', ')})`:''}.${retroNote}</div>
+      <div class="event-csl">Cuspal sub lord of house ${e.promise_primary} is <b>${esc(p.csl)}</b> (in star of ${esc(p.csl_star_lord)}); signifies via houses ${p.covered.join(', ')||'—'}${p.missing.length?` (missing ${p.missing.join(', ')})`:''}.${timeNote}</div>
       ${wins}
       ${trig}
     </div>`;
@@ -1377,11 +1404,14 @@ function render(d){
   });
   el('planetTable').innerHTML = pt;
 
-  let ct = `<tr><th>Cusp</th><th>Position</th><th>Sign</th><th>Nakshatra</th><th>Star Lord</th><th>Sub Lord</th></tr>`;
+  let ct = `<tr><th>Cusp</th><th>Position</th><th>Sign</th><th>Nakshatra</th><th>Star Lord</th><th>Sub Lord</th><th>Time margin</th></tr>`;
+  const clock = s => s >= 3600 ? '60:00+' : `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
   d.chart.cusps.forEach(c=>{
+    const m = (d.time_margins || {})[c.house];
     ct += `<tr><td><b>${c.house}</b></td><td class="tnum">${esc(c.dms)}</td>
       <td>${esc(c.sign)}</td><td>${esc(c.nakshatra)}</td>
-      <td>${esc(c.star_lord)}</td><td>${esc(c.sub_lord)}</td></tr>`;
+      <td>${esc(c.star_lord)}</td><td>${esc(c.sub_lord)}</td>
+      <td class="tnum" style="white-space:nowrap">${m ? `−${clock(m.earlier)} / +${clock(m.later)}` : '—'}</td></tr>`;
   });
   el('cuspTable').innerHTML = ct;
 
@@ -1397,12 +1427,15 @@ function render(d){
   // VI. House significators
   let st = `<tr><th>House</th><th>A — star of occupant</th><th>B — occupant</th><th>C — star of owner</th><th>D — owner</th></tr>`;
   for(let h=1; h<=12; h++){
-    const s = d.house_significators[h];
-    st += `<tr><td><b>${h}</b></td><td>${s.A.join(', ')||'—'}</td>
-      <td>${s.B.join(', ')||'—'}</td><td>${s.C.join(', ')||'—'}</td>
-      <td>${s.D.join(', ')||'—'}</td></tr>`;
+    const s = d.house_significators[h], extra = s.through_nodes || {};
+    const cell = k => s[k].map(n => esc(n) + ((extra[k] || []).includes(n) ? '†' : '')).join(', ') || '—';
+    st += `<tr><td><b>${h}</b></td><td>${cell('A')}</td><td>${cell('B')}</td><td>${cell('C')}</td><td>${cell('D')}</td></tr>`;
   }
   el('sigTable').innerHTML = st;
+  const how = { conjunction:'joined to it', aspect:'aspecting it', sign:'lord of its sign' };
+  el('sigNote').innerHTML = '† is there only because Rahu or Ketu acts for another planet; without these it is the plain '
+    + 'four-level table. ' + Object.entries(d.nodes_act_for || {}).map(([n, a]) =>
+        `${esc(n)} acts for ${a.map(x => `${esc(x.planet)} (${how[x.by] || esc(x.by)})`).join(', ')}.`).join(' ');
 
   const res = el('results'); res.classList.add('show');
   res.scrollIntoView({behavior:'smooth', block:'start'});
@@ -2596,9 +2629,9 @@ async function judgeHorary(){
   if(!place && (lat===''||lon==='')){ el('herr').textContent='Enter a place, or latitude and longitude.'; return; }
   const now = new Date();
   const payload = {
-    number: num, event: el('hevent').value,
-    year: now.getFullYear(), month: now.getMonth()+1, day: now.getDate(),
-    hour: now.getHours(), minute: now.getMinutes(), second: now.getSeconds(),
+    number: num, event: el('hevent').value, utc: true,
+    year: now.getUTCFullYear(), month: now.getUTCMonth()+1, day: now.getUTCDate(),
+    hour: now.getUTCHours(), minute: now.getUTCMinutes(), second: now.getUTCSeconds(),
     place: place||null,
     latitude: lat!==''?parseFloat(lat):null, longitude: lon!==''?parseFloat(lon):null,
     tz_offset_hours: tz!==''?parseFloat(tz):null
@@ -2614,20 +2647,24 @@ async function judgeHorary(){
 
 function renderHorary(h){
   const v = h.verdict || '';
-  const klass = /^yes/i.test(v) ? 'yes' : /^no/i.test(v) ? 'no' : 'maybe';
+  const cut = v.indexOf('. ') + 1 || v.length;          // the answer, then the reason
+  const klass = /^yes, but/i.test(v) ? 'maybe' : /^yes/i.test(v) ? 'yes' : 'no';
   const p = h.promise, rp = h.ruling_planets;
   let wins = '';
   if(h.windows && h.windows.length){
-    wins = `<div class="sec-note" style="margin:12px 0 4px">Most supported periods ahead:</div>` +
+    wins = `<div class="sec-note" style="margin:12px 0 4px">The next supported periods (the score only ranks them against each other):</div>` +
       h.windows.map(w=>`<div class="win"><span class="dates">${w.start} → ${w.end}</span>
         <span class="lords">${esc(w.maha)} › ${esc(w.bhukti)} › ${esc(w.antara)}</span>
-        <span class="score">${(w.score*100).toFixed(0)}%</span></div>`).join('');
+        <span class="score">score ${(w.score*100).toFixed(0)}</span></div>`).join('');
   }
+  const both = h.ruling_significators || [];
   el('horaryResult').innerHTML = `
-    <div class="verdict ${klass}">${esc(v)}</div>
+    <div class="verdict ${klass}">${esc(v.slice(0, cut))}</div>
+    <div class="verdict-why">${esc(v.slice(cut + 1))}</div>
     <div class="rp-line"><b>Number ${h.number}</b> · Ascendant ${esc(h.ascendant.dms)} ${esc(h.ascendant.sign)} · Question: ${esc(h.event)}</div>
-    <div class="rp-line">Cuspal sub lord <b>${esc(p.csl)}</b> (in star of ${esc(p.csl_star_lord)}) — ${p.promised?'promises':'does not promise'} (${esc(p.strength)}); sub-lord gatekeeper ${esc(p.gatekeeper)}.</div>
-    <div class="rp-line"><b>Ruling Planets</b> ${rp.ordered.join(', ')} · day lord ${esc(rp.day_lord)} · agreement ${(h.rp_agreement.score*100).toFixed(0)}%${h.rp_agreement.agree?' (confirms)':''}</div>
+    <div class="rp-line">Judged for ${esc(h.moment)}, ${esc(h.tz_label)}</div>
+    <div class="rp-line">Deciding sub lord, cusp ${p.primary}: <b>${esc(p.csl)}</b> (in the star of ${esc(p.csl_star_lord)}), signifies ${p.covered.length ? `house${p.covered.length > 1 ? 's' : ''} ${p.covered.join(', ')}` : 'none'} of the matter's houses ${[...p.covered, ...p.missing].sort((x,y)=>x-y).join(', ')}</div>
+    <div class="rp-line"><b>Ruling Planets</b> ${rulingNames(rp)}${both.length ? ` · signifying this matter: ${both.map(esc).join(', ')}` : ''}</div>
     ${wins}
     <p class="disclaimer" style="text-align:left;margin-top:18px">Horary reflects the moment of sincere asking. Treat it as guidance for reflection, not a fixed decree.</p>`;
   el('horaryResult').scrollIntoView({behavior:'smooth', block:'nearest'});

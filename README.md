@@ -14,7 +14,9 @@ is for entertainment, education and study.
 - 249 sub-lord table, Placidus cusps, Vimshottari dasha to five levels
 - Four-level house significators with node agency, ruling planets, horary (1 to 249)
 - For each life matter: whether the chart promises it, then the dated periods
-  that support it, with exact Moon transit windows inside them
+  that support it, and inside them the days and hours when the Sun and the Moon
+  pass points ruled by the period's own lords
+- For each cusp, how exact the birth time must be
 
 **Vedic**
 - Whole-sign houses, dignities, functional nature by lagna, combustion, Navamsa
@@ -34,6 +36,10 @@ is for entertainment, education and study.
   Jagannatha Hora 8.0 to within about 1.4 arcseconds.
 - KP uses the Krishnamurti ayanamsa and Vedic uses Lahiri. The two engines are
   kept apart, and a check traces every call to prove it.
+- The KP engine is that of the
+  [kp-astrology](https://github.com/srikanthdindakurti/kp-astrology) package. It
+  follows Krishnamurti's own method and reproduces examples printed in his
+  Readers; the package's README lists them, with the few choices that are ours.
 - The `validate_*.py` scripts compare the engine with separately written
   reference calculations: the sub-lord table and dashas in exact fractions, the
   Placidus cusps by an independent construction.
@@ -80,7 +86,7 @@ cp tools/pre-commit .git/hooks/pre-commit
 
 | Path | What |
 |---|---|
-| `app/kp_*.py` | KP engine |
+| `app/kp_*.py` | KP engine. `kp_engine`, `kp_dasha`, `kp_significators`, `kp_predict`, `kp_rank`, `kp_ruling`, `kp_horary` and `kp_transit` come from the kp-astrology package: change them there, then run `tools/engine_from_package.py` |
 | `app/vedic_*.py` | Vedic engine |
 | `app/*_interpret.py`, `app/llm_*.py` | Readings and the AI providers |
 | `app/chat_*.py` | Sign-in, chat, payments, invoices |

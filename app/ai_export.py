@@ -27,6 +27,8 @@ import re
 from datetime import date, timedelta
 from typing import Any, Dict, List, Tuple
 
+import kp_text
+
 ORDER = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"]
 TRIGGER_HORIZON_DAYS = 730
 
@@ -226,10 +228,10 @@ _GATE = {"supports": "supports it", "denies": "goes against it"}
 def _window(w) -> str:
     return (f"{_s(w.get('start'))} to {_s(w.get('end'))} ({_s(w.get('maha'))} > {_s(w.get('bhukti'))} > "
             f"{_s(w.get('antara'))}, covers houses {_join(w.get('group_covered'))}, "
-            f"score {float(w.get('score', 0)) * 100:.0f}%)")
+            f"score {float(w.get('score', 0)) * 100:.0f})")
 
 
-def _event_blocks(e: Dict[str, Any], today: date) -> List[Block]:
+def _event_blocks(d: Dict[str, Any], e: Dict[str, Any], today: date) -> List[Block]:
     p = e.get("promise") or {}
     verdict = _VERDICT.get(p.get("strength"), _s(p.get("strength"))) if p.get("promised") else "not promised"
     line = (f"{_s(e.get('name'))}: {verdict}. Cuspal sub lord of house {_s(e.get('promise_primary'))} is "
@@ -240,37 +242,26 @@ def _event_blocks(e: Dict[str, Any], today: date) -> List[Block]:
     line += f"; its own sub lord {_GATE.get(p.get('gatekeeper'), 'is neutral')}."
     if p.get("negation_hit"):
         line += f" Houses working against it: {_join(p.get('negation_hit'))}."
-    if p.get("retro_block"):
-        line += " The star lord is retrograde, a caution but not a denial."
+    line += kp_text.birth_time_note(d, e.get("promise_primary"))
     out: List[Block] = [("li", line)]
     iso, soon = today.isoformat(), (today + timedelta(days=TRIGGER_HORIZON_DAYS)).isoformat()
     wins = sorted(e.get("strong_windows") or [], key=lambda w: _s(w.get("start")))
     ahead = [w for w in wins if _s(w.get("end")) >= iso]
-    past = [w for w in wins if _s(w.get("end")) < iso]
+    past = [w for w in wins if _s(w.get("end")) < iso] + (e.get("past_windows") or [])
     if ahead:
         out.append(("li", f"{_s(e.get('name'))}, favourable periods now or ahead: "
                           + "; ".join(_window(w) for w in ahead)))
     if past:
-        out.append(("li", f"{_s(e.get('name'))}, favourable periods already past: "
+        out.append(("li", f"{_s(e.get('name'))}, favourable periods before today: "
                           + "; ".join(_window(w) for w in past)))
     if not wins and p.get("promised"):
         out.append(("li", f"{_s(e.get('name'))}: no high-confidence period was found in the years scanned."))
     nxt = next((w for w in ahead if _s(w.get("start")) <= soon and w.get("triggers")), None)
     if nxt:
-        t = nxt["triggers"]
-        items = []
-        for x in t.get("windows") or []:
-            if x.get("quality") != "strong":
-                continue
-            s, en = _s(x.get("start_display") or x.get("date")), _s(x.get("end_display"))
-            items.append(f"{s} to {en}" if en else s)
-        if items:
-            total = int(t.get("strong_total") or len(items))
-            more = (f" (the first {len(items)} of {total})" if total > len(items) else "")
-            out.append(("li", f"{_s(e.get('name'))}, strongest Moon trigger windows inside "
-                              f"{_s(nxt.get('start'))} to {_s(nxt.get('end'))}{more}, "
-                              f"times in {_s(t.get('tz_label')) or 'the birth time zone'}: "
-                              + "; ".join(items)))
+        text = kp_text.trigger_text(nxt, most=20)
+        if text:
+            out.append(("li", f"{_s(e.get('name'))}, trigger windows inside "
+                              f"{_s(nxt.get('start'))} to {_s(nxt.get('end'))}: {text}"))
     return out
 
 
@@ -298,27 +289,38 @@ def _kp_blocks(d: Dict[str, Any], today: date) -> List[Block]:
                               + f"; signifies houses {_join(psig.get(n))}"))
     out.append(("h2", "House cusps"))
     for c in ch.get("cusps") or []:
-        out.append(("li", f"Cusp {_s(c.get('house'))}: {chain(c)}"))
+        m = kp_text.margin(d, c.get("house"))
+        out.append(("li", f"Cusp {_s(c.get('house'))}: {chain(c)}"
+                          + (f"; the sub lord holds if the birth was up to {kp_text.clock(m['earlier'])} earlier "
+                             f"or {kp_text.clock(m['later'])} later (minutes:seconds)" if m else "")))
     out += [("h2", "House significators"),
             ("p", "A: planets in the star of an occupant. B: occupants. C: planets in the star of the "
                   "owner. D: the owner. A is the strongest level, D the weakest.")]
     hs = d.get("house_significators") or {}
     for h in range(1, 13):
         s = hs.get(str(h)) or hs.get(h) or {}
-        out.append(("li", f"House {h}: " + "; ".join(f"{k} {_join(s.get(k))}" for k in "ABCD")))
+        extra = s.get("through_nodes") or {}
+        out.append(("li", f"House {h}: " + "; ".join(
+            f"{k} " + _join([n + ("*" if n in extra.get(k, []) else "") for n in s.get(k) or []])
+            for k in "ABCD")))
+    if d.get("nodes_act_for"):
+        out.append(("p", "* is there only because Rahu or Ketu acts for another planet. " + kp_text.nodes_text(d)))
     if rp:
         out += [("h2", "Ruling planets at birth"),
-                ("li", f"In order: {_join(rp.get('ordered'))}. Day lord {_s(rp.get('day_lord'))}. "
+                ("li", f"Strongest first: {kp_text.ruling_names(rp)}. Day lord {_s(rp.get('day_lord'))}. "
                        f"Retrograde among them: {_join(rp.get('retrograde'))}")]
     out += [("h2", "Life matters: is it promised, and when"),
             ("p", "KP judges each matter in two steps: whether the chart promises it, then the periods "
                   "in which the running dasha lords support it together. Periods are shown as "
-                  "mahadasha > bhukti > antara. Only the strongest periods of the whole life are "
-                  "listed for each matter, up to eight, so a year without a listed period is "
-                  "simply not among the strongest; it is not a bad or blocked time. A trigger window is when the Moon passes a star "
-                  "whose lord signifies the matter.")]
+                  "mahadasha > bhukti > antara. Listed for each matter are the next favourable periods "
+                  "from the day this file was made, up to eight, and the last three before it. A year "
+                  "without a listed period is not a bad or blocked time. The score only ranks "
+                  "the periods against each other: it is Serenity's own weighting, not part of KP and "
+                  "not a probability. Trigger windows are when the Sun, and then the Moon, passes a "
+                  "point whose sign, star and sub belong to the lords running at that time (maha to "
+                  "sukshma): the Sun points to the days, the Moon to the hours.")]
     for e in d.get("events") or []:
-        out += _event_blocks(e, today)
+        out += _event_blocks(d, e, today)
     if d.get("dasha"):
         out += [("h2", "Vimshottari periods (KP)")]
         for m in d["dasha"]:

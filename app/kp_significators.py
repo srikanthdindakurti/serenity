@@ -1,41 +1,34 @@
+# From kp-astrology 0.2.0, significators.py. Change it there; see tools/engine_from_package.py.
 """
-KP Astrology Engine — Significators (corrected & extended)
+Significators: the four-level house table and what each planet signifies.
 
-Implements the canonical KP four-step signification model CONSISTENTLY, plus
-the sub-lord gatekeeper, node agency, and significator-strength refinements.
+Houses signified BY a planet, strongest first:
+  1. those its star (nakshatra) lord occupies and owns
+  2. those it occupies and owns itself
+Its SUB lord then permits or denies the result: "the star lord promises, the
+sub lord disposes" (gatekeeper_verdict below).
 
-KP four-step theory — houses signified BY a planet, in order of strength:
-  Step 1: the star (nakshatra) lord of the planet -> its occupied + owned houses
-  Step 2: the planet itself -> its occupied + owned houses
-  Step 3: (gatekeeper) the SUB lord of the planet -> permits/denies the result
-  Step 4: the star lord of the sub lord (a finer confirmation)
-
-Significators OF a house (the dual view), strongest -> weakest:
+Significators OF a house, strongest first:
   A: planets in the star of an OCCUPANT of the house
   B: the OCCUPANT(s)
   C: planets in the star of the OWNER of the house
   D: the OWNER
 
-Sub-lord gatekeeper (KSK's central rule): "the star lord promises, the sub lord
-disposes." A planet/dasha lord offers the houses signified by its star lord, but
-its OWN sub lord decides whether that offer fructifies.
-
-Rahu/Ketu agency (priority): conjunction -> aspect -> dispositor -> own star lord
+Rahu and Ketu own no sign. They act for other planets, and take on the houses
+those occupy and own; see node_agency(). Within a level they are the strongest:
+"nodes are stronger than planets" (Krishnamurti, Reader III).
 """
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Set
+from typing import Dict, List, Set, Tuple
 import kp_engine as kp
 
-NODES = {"Rahu", "Ketu"}
-# One nakshatra pada. KP judges conjunction by this quadrant of a
-# constellation rather than by the wider Vedic/Western orbs. kp_ruling
-# imports this same value so a node cannot count as conjoined in one place
-# and separate in another.
+NODES = ("Rahu", "Ketu")
+# A planet is conjoined with a node when it is in the same sign and within one
+# nakshatra pada, 3 deg 20 min: the setting of the usual KP programs.
 CONJUNCTION_ORB = 3.0 + 20.0 / 60.0
-# (No ASPECT_ORB: node aspects below are judged by HOUSE distance, the KP
-# way, not by a degree orb. A constant existed here but was never used.)
 
+# Aspects are counted from sign to sign, the planet's own sign being 1.
 SPECIAL_ASPECTS = {"Mars": [4, 7, 8], "Jupiter": [5, 7, 9], "Saturn": [3, 7, 10]}
 DEFAULT_ASPECTS = [7]
 ALL_PLANETS = ["Sun", "Moon", "Mars", "Mercury", "Jupiter",
@@ -76,28 +69,36 @@ def _ang_sep(a: float, b: float) -> float:
     return min(d, 360.0 - d)
 
 
-def node_represents(node_name: str, chart: kp.Chart, idx: ChartIndex) -> List[str]:
+def node_agency(node_name: str, chart: kp.Chart, idx: ChartIndex) -> List[Tuple[str, str]]:
+    """The planets Rahu or Ketu acts for, as (planet, reason), strongest reason
+    first: 'conjunction', 'aspect', and always 'sign', the lord of its sign.
+
+    They count TOGETHER; the first that applies does not shut out the rest. In
+    Krishnamurti's Reader III Rahu is chosen because it is in Saturn's sign and
+    aspected by Jupiter (pp. 368-372); elsewhere it gives the results of Mars, the
+    lord of its sign, and of the planets with it (p. 200). In the first example
+    Jupiter is in Libra and Rahu in Aquarius: the fifth SIGN from it, but not the
+    fifth house.
+
+    The star lord also counts, but not here: it is every planet's own first
+    channel, and houses_signified_by_planet() and levels A and C hold it."""
     node = idx.planet_by_name[node_name]
-    conj = [p.name for p in chart.planets
-            if p.name != node_name and p.name not in NODES
-            and _ang_sep(p.longitude, node.longitude) <= CONJUNCTION_ORB]
-    if conj:
-        return conj
-    aspecting = []
-    for p in chart.planets:
-        if p.name == node_name or p.name in NODES:
-            continue
-        aspects = SPECIAL_ASPECTS.get(p.name, DEFAULT_ASPECTS)
-        for hdist in aspects:
-            target = ((p.house - 1 + (hdist - 1)) % 12) + 1
-            if target == node.house:
-                aspecting.append(p.name)
-                break
-    if aspecting:
-        return aspecting
-    if node.chain.sign_lord:
-        return [node.chain.sign_lord]
-    return [idx.star_lord_of[node_name]]
+    sign = int(node.longitude // 30)
+    others = [p for p in chart.planets if p.name not in NODES]
+    out = [(p.name, "conjunction") for p in others
+           if int(p.longitude // 30) == sign
+           and _ang_sep(p.longitude, node.longitude) <= CONJUNCTION_ORB]
+    out += [(p.name, "aspect") for p in others
+            if (sign - int(p.longitude // 30)) % 12 + 1
+            in SPECIAL_ASPECTS.get(p.name, DEFAULT_ASPECTS)]
+    if node.chain.sign_lord not in [name for name, _why in out]:
+        out.append((node.chain.sign_lord, "sign"))
+    return out
+
+
+def node_represents(node_name: str, chart: kp.Chart, idx: ChartIndex) -> List[str]:
+    """The names only, from node_agency()."""
+    return [name for name, _why in node_agency(node_name, chart, idx)]
 
 
 def _own_houses(name: str, idx: ChartIndex) -> Set[int]:
@@ -110,16 +111,16 @@ def _own_houses(name: str, idx: ChartIndex) -> Set[int]:
 def _agency_houses(node_name: str, chart: kp.Chart, idx: ChartIndex) -> Set[int]:
     """Houses a node inherits from the planet(s) it represents.
 
-    DIRECT (shallow) substitution: the node takes on the representative's
-    physical mantle -- the houses it OCCUPIES and OWNS -- and nothing further.
-    It deliberately does NOT also absorb the representative's star lord.
+    DIRECT (shallow) substitution: the node takes on the houses that each planet
+    it acts for OCCUPIES and OWNS, and nothing further. It deliberately does NOT
+    also absorb that planet's star lord.
 
     Two reasons. First, stellar primacy: a node already has its own star
     lord, which is its Grade I channel. Pulling in the agent's star lord as
     well would give the node two competing stellar channels and dilute its
     actual nakshatra placement. Second, symmetry: with direct substitution,
     houses_signified_by_planet() and house_significators() mirror each other
-    exactly, which is a property validate_significators.py can test. The
+    exactly, which the test suite checks. The
     deeper reading broke that mirror for 63% of node views."""
     houses: Set[int] = set()
     for rep in node_represents(node_name, chart, idx):
@@ -181,13 +182,18 @@ class HouseSignificators:
     B: List[str] = field(default_factory=list)
     C: List[str] = field(default_factory=list)
     D: List[str] = field(default_factory=list)
+    # Level -> the names that are in it ONLY because Rahu or Ketu acts for
+    # another planet. Without them this is the plain four-level table, which
+    # some programs and teachers print.
+    through_nodes: Dict[str, List[str]] = field(default_factory=dict)
 
     def ranked(self) -> List[str]:
-        out, seen = [], set()
+        """Every significator once, strongest first; in each level Rahu and
+        Ketu come first."""
+        out: List[str] = []
         for tier in (self.A, self.B, self.C, self.D):
-            for pl in tier:
-                if pl not in seen:
-                    seen.add(pl)
+            for pl in sorted(tier, key=lambda n: n not in NODES):
+                if pl not in out:
                     out.append(pl)
         return out
 
@@ -195,37 +201,28 @@ class HouseSignificators:
 def house_significators(house: int, chart: kp.Chart, idx: ChartIndex) -> HouseSignificators:
     occ = idx.occupants[house]
     owner = idx.owner_of_house[house]
-    # Category A is "any planet in the constellation of an occupant" -- with
-    # no exclusion clause in the canonical KP literature. The categories are
-    # ranked tiers, not a mutually exclusive partition: a planet may qualify
-    # for several, and ranked() keeps it at its strongest. Excluding planets
-    # that also occupy the house demoted genuine Grade I significators to
-    # Grade II, including the self-star case (a planet occupying a house
-    # while in its own star, which KP treats as strong). Note category C
-    # below carries no such exclusion either.
+    # The levels are ranks, not a partition: a planet may qualify for several,
+    # and ranked() keeps it at its strongest. So an occupant in the star of an
+    # occupant (itself included) stays in A as well.
     A = [p.name for p in chart.planets if p.chain.star_lord in occ]
     B = list(occ)
     C = [p.name for p in chart.planets if p.chain.star_lord == owner]
     D = [owner]
+    plain = {"A": list(A), "B": list(B), "C": list(C), "D": list(D)}
     for node_name in NODES:
-        if node_name in idx.planet_by_name:
-            reps = set(node_represents(node_name, chart, idx))
-            # The node itself stands in for its representative.
-            if reps & set(occ) and node_name not in B:
-                B.append(node_name)
-            if owner in reps and node_name not in D:
-                D.append(node_name)
-            # And any planet tenanting that NODE's star is, in effect, in the
-            # star of the representative -- the KP rule that a planet in the
-            # constellation of a node gives the results of the node's agent.
-            # Without this, houses_signified_by_planet() would grant those
-            # houses while this table withheld them.
-            for pl in idx.planets_in_star_of.get(node_name, []):
-                if reps & set(occ) and pl not in A:
-                    A.append(pl)
-                if owner in reps and pl not in C:
-                    C.append(pl)
-    return HouseSignificators(house, A, B, C, D)
+        acts_for = node_represents(node_name, chart, idx)
+        # The node stands in for the planet, and a planet in the NODE's star is
+        # in effect in that planet's star.
+        in_its_star = idx.planets_in_star_of.get(node_name, [])
+        if set(acts_for) & set(occ):
+            B += [node_name] if node_name not in B else []
+            A += [pl for pl in in_its_star if pl not in A]
+        if owner in acts_for:
+            D += [node_name] if node_name not in D else []
+            C += [pl for pl in in_its_star if pl not in C]
+    added = {k: [n for n in level if n not in plain[k]]
+             for k, level in (("A", A), ("B", B), ("C", C), ("D", D))}
+    return HouseSignificators(house, A, B, C, D, {k: v for k, v in added.items() if v})
 
 
 def all_house_significators(chart, idx) -> Dict[int, HouseSignificators]:
@@ -250,7 +247,7 @@ def strong_significators(house: int, chart: kp.Chart, idx: ChartIndex) -> List[s
         # results to, so it delivers its own occupancy and lordship directly
         # and is the stronger significator within its tier.
         empty = 0 if f["empty_star"] else 1
-        return (tier, own, empty)
+        return (tier, pl not in NODES, own, empty)
     return sorted(base, key=key)
 
 

@@ -64,6 +64,8 @@ SI_CELL = {"Pisces": (0, 0), "Aries": (0, 1), "Taurus": (0, 2), "Gemini": (0, 3)
            "Sagittarius": (3, 0), "Scorpio": (3, 1), "Libra": (3, 2), "Virgo": (3, 3)}
 ORDER = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"]
 
+import kp_text
+
 try:                                    # single source of truth for drishti
     from vedic_engine import ASPECTS_AHEAD
 except Exception:                       # pragma: no cover - keeps the module importable alone
@@ -366,15 +368,26 @@ def _aspected(name: str, house: Any) -> List[int]:
     return sorted({((h - 1 + a - 1) % 12) + 1 for a in ASPECTS_AHEAD.get(name, [7])})
 
 
-def _chart_block(houses, lagna_sign, lagna_dms, planets, subtitle, note) -> List[Flowable]:
+def _aspected_signs(name: str, sign: Any) -> List[str]:
+    """The same aspects counted from sign to sign, as KP does."""
+    if sign not in SIGNS:
+        return []
+    i = SIGNS.index(sign)
+    return [SIGNS[(i + a - 1) % 12] for a in ASPECTS_AHEAD.get(name, [7])]
+
+
+def _chart_block(houses, lagna_sign, lagna_dms, planets, subtitle, note,
+                 aspect_signs: bool = False) -> List[Flowable]:
     size = 84 * mm
     chart = SouthIndianChart(size, houses, lagna_sign, lagna_dms, planets, subtitle)
-    rows = [["Planet", "Degree", "Aspects houses"]]
+    rows = [["Planet", "Degree", "Aspects signs" if aspect_signs else "Aspects houses"]]
     for p in planets:
-        asp = _aspected(p["name"], p.get("house"))
+        asp = (_aspected_signs(p["name"], p.get("sign")) if aspect_signs
+               else _aspected(p["name"], p.get("house")))
         rows.append([_retro(p["name"], p.get("retro")), p.get("dms") or "–",
                      ", ".join(str(a) for a in asp) or "–"])
-    side = _table(rows, [24 * mm, 25 * mm, 23 * mm])
+    side = _table(rows, [20 * mm, 22 * mm, 38 * mm] if aspect_signs
+                  else [24 * mm, 25 * mm, 23 * mm])
     outer = Table([[chart, [side, Spacer(1, 6), _p(note, "note")]]],
                   colWidths=[size + 8 * mm, None], hAlign="LEFT")
     outer.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"),
@@ -598,7 +611,7 @@ def build_kp_pdf(d: Dict[str, Any], reading: Optional[str] = None,
                                    + f" · star lord {moon.get('star_lord', '')}"),
                      ("Ayanamsa", f"{float(d.get('ayanamsa', 0)):.4f}° (KP)")]))
     if rp:
-        st.append(_meta([("Ruling Planets", ", ".join(rp.get("ordered", []))),
+        st.append(_meta([("Ruling Planets", kp_text.ruling_names(rp)),
                          ("Day lord", rp.get("day_lord")),
                          ("Retrograde RP", ", ".join(rp.get("retrograde") or []) or None)]))
     houses: Dict[str, List[int]] = {}
@@ -611,17 +624,22 @@ def build_kp_pdf(d: Dict[str, Any], reading: Optional[str] = None,
     st += _chart_block(houses, asc.get("sign"), asc.get("dms"), plist, "KP · Placidus cusps",
                        "Houses are Placidus: the gold number in each sign is the house cusp that "
                        "falls in it, so a sign can hold two cusps or none. Aspects are counted from "
-                       "the house each planet occupies: every planet aspects the 7th from itself; "
-                       "Mars also the 4th and 8th, Jupiter the 5th and 9th, Saturn the 3rd and 10th. "
-                       "R marks a retrograde planet.")
+                       "sign to sign: every planet aspects the 7th sign from its own; Mars also the "
+                       "4th and 8th, Jupiter the 5th and 9th, Saturn the 3rd and 10th. "
+                       "R marks a retrograde planet.", aspect_signs=True)
 
     # II. Life events & timing
     st += _section("II", "Life Events & Timing")
     st.append(_p("KP judges each matter in two stages: whether it is <i>promised</i> (the cuspal "
                  "sub lord of the primary house connects to the event's houses), then <i>when</i> "
                  "it is most supported (periods where the running dasha lords jointly signify "
-                 "those houses). Trigger windows are the stretches inside a favourable period when "
-                 "the Moon transits a star whose lord signifies the matter.", "note"))
+                 "those houses). Shown are the next such periods from today, up to eight. Within a "
+                 "favourable period, KP looks for the Sun, and then the "
+                 "Moon, to pass a point whose sign, star and sub belong to the lords running at "
+                 "that time, the sukshma lord included: the Sun points to the days, the Moon to the "
+                 "hours. A Moon window is strong when the Sun is at such a point too. The score only "
+                 "ranks the periods against each other: it is Serenity's own weighting, not part "
+                 "of KP and not a probability.", "note"))
     today = date.today().isoformat()
     for e in d.get("events", []):
         p = e.get("promise", {})
@@ -642,8 +660,7 @@ def build_kp_pdf(d: Dict[str, Any], reading: Optional[str] = None,
         csl = (f"Cuspal sub lord of house {e.get('promise_primary')} is {_b(p.get('csl'))} "
                f"(in star of {_x(p.get('csl_star_lord'))}); signifies via houses {covered}"
                + (f" (missing {', '.join(str(m) for m in missing)})" if missing else "") + ".")
-        if p.get("retro_block"):
-            csl += " CSL star lord is retrograde: a classical caution, which does not deny in KP."
+        csl += _x(kp_text.birth_time_note(d, e.get("promise_primary")))
         block: List[Flowable] = [head, _p(csl, "small")]
         wins = e.get("strong_windows") or []
         if wins:
@@ -655,30 +672,23 @@ def build_kp_pdf(d: Dict[str, Any], reading: Optional[str] = None,
                 rows.append([f"{w.get('start')} – {w.get('end')}",
                              f"{w.get('maha')} › {w.get('bhukti')} › {w.get('antara')}",
                              ", ".join(str(h) for h in w.get("group_covered", [])),
-                             trig, f"{float(w.get('score', 0)) * 100:.0f}%"])
+                             trig, f"{float(w.get('score', 0)) * 100:.0f}"])
             block.append(Spacer(1, 3))
             block.append(_table(rows, [42 * mm, 46 * mm, 30 * mm, 30 * mm, 14 * mm]))
-            # Exact strong trigger windows for the nearest current or upcoming period.
+            # Days and hours in the nearest current or upcoming period.
             nxt = next((w for w in wins if str(w.get("end", "")) >= today and w.get("triggers")), None)
-            if nxt:
-                tw = [x for x in nxt["triggers"].get("windows", []) if x.get("quality") == "strong"]
-                if tw:
-                    tz = nxt["triggers"].get("tz_label") or ""
-                    items = []
-                    for x in tw:
-                        s = x.get("start_display") or x.get("date")
-                        en = x.get("end_display")
-                        star = "*" if (x.get("partial_start") or x.get("partial_end")) else ""
-                        items.append(f"{s} – {en}{star}" if en else s)
-                    block.append(Spacer(1, 3))
-                    block.append(_p(f'{_b("Strong trigger windows")} in the nearest favourable '
-                                    f"period ({_x(nxt.get('start'))} – {_x(nxt.get('end'))})"
-                                    + (f", times in {_x(tz)}" if tz else "") + ": "
-                                    + _x("; ".join(items)) + "."
-                                    + (" * extends beyond the favourable period."
-                                       if any("*" in i for i in items) else ""), "small"))
+            text = kp_text.trigger_text(nxt) if nxt else ""
+            if text:
+                block.append(Spacer(1, 3))
+                block.append(_p(f'{_b("Trigger windows")} in the nearest favourable period '
+                                f"({_x(nxt.get('start'))} – {_x(nxt.get('end'))}): {_x(text)}", "small"))
         elif p.get("promised"):
             block.append(_p("Promised, but no high-confidence window in the period scanned.", "small"))
+        if e.get("past_windows"):
+            block.append(Spacer(1, 3))
+            block.append(_p("The last before today, to check against your life: " + _x("; ".join(
+                f"{w.get('start')} – {w.get('end')} ({w.get('maha')} › {w.get('bhukti')} › {w.get('antara')})"
+                for w in e["past_windows"])) + ".", "small"))
         block.append(Spacer(1, 9))
         # Keep the event's heading with its verdict line and windows table; the
         # trigger list after it may flow onto the next page.
@@ -694,11 +704,16 @@ def build_kp_pdf(d: Dict[str, Any], reading: Optional[str] = None,
     st.append(_table(rows, [24 * mm, 26 * mm, 24 * mm, 32 * mm, 22 * mm, 22 * mm, 14 * mm]))
     st.append(Spacer(1, 8))
     st.append(_p("House cusps (Placidus)", "sub"))
-    rows = [["Cusp", "Position", "Sign", "Nakshatra", "Star lord", "Sub lord"]]
+    rows = [["Cusp", "Position", "Sign", "Nakshatra", "Star lord", "Sub lord", "Time margin"]]
     for cu in cusps:
+        m = kp_text.margin(d, cu.get("house"))
         rows.append([_b(cu.get("house")), cu.get("dms"), cu.get("sign"), cu.get("nakshatra"),
-                     cu.get("star_lord"), cu.get("sub_lord")])
-    st.append(_table(rows, [16 * mm, 28 * mm, 26 * mm, 36 * mm, 28 * mm, 28 * mm]))
+                     cu.get("star_lord"), cu.get("sub_lord"),
+                     f"-{kp_text.clock(m['earlier'])} / +{kp_text.clock(m['later'])}" if m else "–"])
+    st.append(_table(rows, [13 * mm, 25 * mm, 24 * mm, 33 * mm, 22 * mm, 22 * mm, 30 * mm]))
+    st.append(Spacer(1, 4))
+    st.append(_p("Time margin: how much earlier or later the birth could be, in minutes and "
+                 "seconds, before that cusp's sub lord changes.", "note"))
 
     # IV. Dasha timeline
     st += _section("IV", "Dasha Timeline")
@@ -717,8 +732,14 @@ def build_kp_pdf(d: Dict[str, Any], reading: Optional[str] = None,
              "C – star of owner", "D – owner"]]
     for h in range(1, 13):
         s = hs.get(str(h)) or hs.get(h) or {}
-        rows.append([_b(h)] + [", ".join(s.get(k, [])) or "–" for k in ("A", "B", "C", "D")])
+        extra = s.get("through_nodes") or {}
+        rows.append([_b(h)] + [", ".join(n + ("*" if n in extra.get(k, []) else "")
+                                         for n in s.get(k, [])) or "–" for k in ("A", "B", "C", "D")])
     st.append(_table(rows, [15 * mm, 40 * mm, 34 * mm, 40 * mm, 34 * mm]))
+    if d.get("nodes_act_for"):
+        st.append(Spacer(1, 4))
+        st.append(_p("* is there only because Rahu or Ketu acts for another planet; without these it "
+                     "is the plain four-level table. " + _x(kp_text.nodes_text(d)), "note"))
 
     # VI. Reading
     st += _section("VI", "Reading")

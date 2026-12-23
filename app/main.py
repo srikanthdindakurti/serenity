@@ -25,7 +25,7 @@ import hmac
 import os
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Optional, List
 from pathlib import Path
 
@@ -58,25 +58,75 @@ STATIC_DIR = Path(__file__).parent.parent / "static"
 # Every favourable window that is DISPLAYED can carry its own trigger windows.
 # Both the scan cost and the payload grow with these two numbers multiplied by
 # the number of events analysed, so they are here to be dialled down if a cast
-# starts to feel slow. Scanning is cached per (window, timezone) inside
-# kp_transit, and windows recur across events because they all come from one
-# Vimshottari tree, so raising STRONG_WINDOWS_SHOWN costs less than it looks.
-STRONG_WINDOWS_SHOWN = 8        # favourable windows listed per event
+# starts to feel slow. kp_transit keeps what it has scanned, and windows recur
+# across events because they all come from one Vimshottari tree.
+STRONG_WINDOWS_SHOWN = 8        # favourable windows listed per event, from today on
+PAST_WINDOWS_SHOWN = 3          # and the last ones before today, to check against life
 TRIGGER_WINDOWS_PER_EVENT = 8   # how many of those get trigger windows computed
 TRIGGERS_PER_WINDOW = 20        # trigger windows returned for each of those
 
 
-def _trigger_dict(h) -> dict:
-    """One transit trigger for the API. 'date' is retained because
-    kp_interpret's fallback narrative reads it."""
-    s_txt, e_txt = h.display_parts()
-    return {"date": h.date,
-            "start_display": s_txt, "end_display": e_txt,
-            "hours": h.hours,
-            "partial_start": h.partial_start, "partial_end": h.partial_end,
-            "moon_star_lord": h.moon_star_lord, "moon_sign_lord": h.moon_sign_lord,
-            "sun_star_lord": h.sun_star_lord, "sun_sign_lord": h.sun_sign_lord,
-            "matches": h.matches, "quality": h.quality}
+# From what age a matter is worth timing. The others: at any age.
+MIN_AGE = {"higher_education": 15, **dict.fromkeys(
+    ("marriage", "love_marriage", "childbirth", "career_service", "career_business",
+     "promotion", "wealth", "property", "litigation_win"), 18)}
+
+
+def _periods_to_show(strong, key, birth_dt, now):
+    """(ahead, past). A life holds dozens of favourable periods for a matter,
+    many with the same score, so the best eight of a whole life left out the
+    next one for most people. Shown instead: those running or ahead, next first,
+    and the last few before today. For a chart with none ahead (a person long
+    gone), the best of the life."""
+    grown = birth_dt + timedelta(days=365.25 * MIN_AGE.get(key, 0))
+    fit = sorted((w for w in strong if w.end > grown), key=lambda w: w.start)
+    ahead = [w for w in fit if w.end > now][:STRONG_WINDOWS_SHOWN]
+    past = [w for w in fit if w.end <= now][-PAST_WINDOWS_SHOWN:]
+    return (ahead, past) if ahead else (strong[:STRONG_WINDOWS_SHOWN], [])
+
+
+def _transit_rows(windows) -> list:
+    """Sun or Moon windows for the page. Stays that follow on without a gap in
+    the same sign and star, only the sub lord changing, become one row."""
+    rows = []
+    for w in windows:
+        last = rows[-1] if rows else None
+        if (last and (w.sign_lord, w.star_lord, w.quality) ==
+                (last["sign_lord"], last["star_lord"], last["quality"])
+                and (w.start - last["end"]).total_seconds() < 2):
+            last["end"] = w.end
+            last["sub_lords"].append(w.sub_lord)
+        else:
+            rows.append({"start": w.start, "end": w.end, "sign_lord": w.sign_lord,
+                         "star_lord": w.star_lord, "sub_lords": [w.sub_lord],
+                         "quality": w.quality})
+    for r in rows:
+        a, b = r.pop("start"), r.pop("end")
+        r["date"] = a.strftime("%Y-%m-%d")
+        r["start_display"] = f"{a:%d %b %Y, %H:%M}"
+        r["end_display"] = f"{b:%H:%M}" if a.date() == b.date() else f"{b:%d %b %Y, %H:%M}"
+        r["hours"] = round((b - a).total_seconds() / 3600.0, 1)
+    return rows
+
+
+def _period(w) -> dict:
+    return {"start": w.start.strftime("%Y-%m-%d"), "end": w.end.strftime("%Y-%m-%d"),
+            "maha": w.maha, "bhukti": w.bhukti, "antara": w.antara, "score": w.score,
+            "primary_levels": w.primary_levels, "gate_supports": w.gate_supports,
+            "group_covered": w.group_covered}
+
+
+def _triggers(timeline, significators, w, tz) -> dict:
+    """The days of the Sun and the hours of the Moon inside one favourable
+    period. Of the Moon's, the strong ones are kept first, then the earliest;
+    the totals say how many there are in all."""
+    sun, moon = ktr.scan(ktr.supporting_stretches(timeline, significators, w.start, w.end), tz)
+    rows = _transit_rows(moon)
+    keep = sorted(range(len(rows)), key=lambda i: (rows[i]["quality"] != "strong", i))
+    return {"total": len(rows), "strong_total": sum(r["quality"] == "strong" for r in rows),
+            "tz_label": ktr.tz_label(tz), "sun": _transit_rows(sun),
+            "windows": [rows[i] for i in sorted(keep[:TRIGGERS_PER_WINDOW])]}
+
 
 chat_db.init_db()                  # idempotent; creates /opt/serenity_kp/data/serenity.db
 
@@ -199,6 +249,9 @@ class MomentRequest(BaseModel):
 class HoraryRequest(MomentRequest):
     number: int
     event: str
+    # True: the time given is UT. A question is judged at one moment, and the
+    # visitor's device may keep another time zone than the place entered.
+    utc: bool = False
 
 
 def _chain(ch) -> dict:
@@ -228,11 +281,12 @@ def _serialize_dasha(timeline, depth=2) -> list:
 
 def _serialize_rp(rp: rul.RulingPlanets) -> dict:
     return {"day_lord": rp.day_lord, "moon_sign_lord": rp.moon_sign_lord,
-            "moon_star_lord": rp.moon_star_lord, "moon_sub_lord": rp.moon_sub_lord,
+            "moon_star_lord": rp.moon_star_lord,
             "lagna_sign_lord": rp.lagna_sign_lord, "lagna_star_lord": rp.lagna_star_lord,
-            "lagna_sub_lord": rp.lagna_sub_lord, "ordered": rp.ordered,
+            "ordered": rp.ordered,
             "node_agents": rp.node_agents,
-            "retrograde": [k for k, v in rp.retrograde_flags.items() if v]}
+            "retrograde": [k for k, v in rp.retrograde_flags.items()
+                           if v and k not in sig.NODES]}     # they always are
 
 
 def _resolve(req) -> places.ResolvedPlace:
@@ -282,22 +336,33 @@ def horary(req: HoraryRequest):
         raise HTTPException(status_code=400, detail=f"Unknown event '{req.event}'")
     rp_place = _resolve(req)
     when = datetime(req.year, req.month, req.day, req.hour, req.minute, req.second)
+    if req.utc:
+        ut, when = when, when + timedelta(hours=rp_place.tz_offset_hours)
+        if req.tz_offset_hours is None:      # looked up for UT; right for the local date?
+            rp_place = places.resolve_from_latlon(rp_place.latitude, rp_place.longitude,
+                                                  when, rp_place.name)
+            when = ut + timedelta(hours=rp_place.tz_offset_hours)
     res = kh.judge_horary(req.number, when, rp_place.tz_offset_hours,
                           rp_place.latitude, rp_place.longitude, req.event)
     pm = res["promise"]
     return {
         "number": res["number"], "place": rp_place.name,
+        "moment": f"{when:%d %b %Y, %H:%M}", "tz_label": ktr.tz_label(rp_place.tz_offset_hours),
         "ascendant": {"dms": res["ascendant_dms"], "sign": res["ascendant_sign"]},
         "event": res["event"], "verdict": res["verdict"],
         "promise": {"promised": pm.promised, "strength": pm.strength, "csl": pm.csl,
                     "csl_star_lord": pm.csl_star_lord, "gatekeeper": pm.gatekeeper,
-                    "covered": pm.group_covered, "note": pm.note},
+                    "primary": kpr.EVENT_FORMULAS[req.event].primary,
+                    "covered": pm.group_covered, "missing": pm.group_missing,
+                    "retro_block": pm.retro_block, "delayed": pm.not_before is not None,
+                    "note": pm.note},
         "ruling_planets": _serialize_rp(res["ruling_planets"]),
-        "rp_agreement": res["rp_agreement"],
+        "ruling_significators": res["ruling_significators"],
         "windows": [{"start": w.start.strftime("%Y-%m-%d"),
                      "end": w.end.strftime("%Y-%m-%d"),
                      "maha": w.maha, "bhukti": w.bhukti, "antara": w.antara,
-                     "score": w.score} for w in res["windows"][:6]],
+                     "score": w.score}
+                    for w in sorted(res["windows"], key=lambda w: w.start)[:6]],
     }
 
 
@@ -327,8 +392,11 @@ def chart(req: BirthRequest, request: Request):
 
     allsig = sig.all_house_significators(chart, idx)
     house_sig = {h: {"A": s.A, "B": s.B, "C": s.C, "D": s.D,
+                     "through_nodes": s.through_nodes,
                      "ranked": sig.strong_significators(h, chart, idx)}
                  for h, s in allsig.items()}
+    nodes_act_for = {n: [{"planet": p, "by": why} for p, why in sig.node_agency(n, chart, idx)]
+                     for n in sig.NODES}
     planet_sig = {name: sorted(sig.houses_signified_by_planet(name, chart, idx))
                   for name in idx.planet_by_name}
 
@@ -336,6 +404,13 @@ def chart(req: BirthRequest, request: Request):
     rp = rul.compute_ruling_planets(chart.jd_ut, rp_place.latitude,
                                     rp_place.longitude, "birth")
 
+    # By how many seconds the birth could be earlier or later before each cusp's
+    # sub lord, on which KP's verdicts rest, would change.
+    margins = {h: {"earlier": int(a), "later": int(b)} for h, (a, b) in
+               kp.cusp_margins(chart.jd_ut, rp_place.latitude, rp_place.longitude).items()}
+
+    now = (datetime.now(timezone.utc).replace(tzinfo=None)
+           + timedelta(hours=rp_place.tz_offset_hours))
     keys = req.events or list(kpr.EVENT_FORMULAS.keys())
     events_out = []
     for k in keys:
@@ -343,30 +418,18 @@ def chart(req: BirthRequest, request: Request):
             continue
         ra = kr.analyze_event_ranked(k, chart, idx, timeline, birth_dt,
                                      horizon_years=req.horizon_years, level=3)
-        # Transit triggers, now for EVERY favourable window that is displayed,
-        # not only the first. Each window carries its own list plus the totals,
-        # so the page can say honestly how many it is not showing.
+        ahead, past = _periods_to_show(ra.strong, k, birth_dt, now)
+        # Transit triggers for every favourable window that is displayed.
         sset = set()
-        if req.transit_triggers and ra.strong:
+        if req.transit_triggers and ahead:
             for h in set(kpr.EVENT_FORMULAS[k].group):
                 for pl in sig.house_significators(h, chart, idx).ranked():
                     sset.add(pl)
-        tzl = ktr.tz_label(rp_place.tz_offset_hours)
         strong_out = []
-        for wi, w in enumerate(ra.strong[:STRONG_WINDOWS_SHOWN]):
-            wd = {"start": w.start.strftime("%Y-%m-%d"),
-                  "end": w.end.strftime("%Y-%m-%d"), "maha": w.maha,
-                  "bhukti": w.bhukti, "antara": w.antara, "score": w.score,
-                  "primary_levels": w.primary_levels,
-                  "gate_supports": w.gate_supports,
-                  "group_covered": w.group_covered}
+        for wi, w in enumerate(ahead):
+            wd = _period(w)
             if sset and wi < TRIGGER_WINDOWS_PER_EVENT:
-                hits, total, strong_total = ktr.triggers_for_window(
-                    sset, w.start, w.end, rp_place.tz_offset_hours,
-                    max_hits=TRIGGERS_PER_WINDOW)
-                wd["triggers"] = {"total": total, "strong_total": strong_total,
-                                  "tz_label": tzl,
-                                  "windows": [_trigger_dict(h) for h in hits]}
+                wd["triggers"] = _triggers(timeline, sset, w, rp_place.tz_offset_hours)
             strong_out.append(wd)
         # Kept at event level for the fallback narrative and any older client:
         # the first window's triggers, exactly as before.
@@ -376,10 +439,10 @@ def chart(req: BirthRequest, request: Request):
             "key": k, "name": ra.event, "promise_primary": kpr.EVENT_FORMULAS[k].primary,
             "promise": {"promised": ra.promise.promised, "strength": ra.promise.strength,
                         "csl": ra.promise.csl, "csl_star_lord": ra.promise.csl_star_lord,
-                        "gatekeeper": ra.promise.gatekeeper, "retro_block": ra.promise.retro_block,
+                        "gatekeeper": ra.promise.gatekeeper,
                         "covered": ra.promise.group_covered, "missing": ra.promise.group_missing,
                         "negation_hit": ra.promise.negation_hit, "note": ra.promise.note},
-            "strong_windows": strong_out,
+            "strong_windows": strong_out, "past_windows": [_period(w) for w in past],
             "transit_triggers": triggers,
         })
 
@@ -390,11 +453,12 @@ def chart(req: BirthRequest, request: Request):
     def _slim_event(e):
         c = dict(e)
         c["transit_triggers"] = [{"date": t["date"],
-                                  "moon_star_lord": t["moon_star_lord"],
+                                  "moon_star_lord": t["star_lord"],
                                   "quality": t["quality"]}
                                  for t in e["transit_triggers"]]
         c["strong_windows"] = [{kk: vv for kk, vv in w.items() if kk != "triggers"}
                                for w in e["strong_windows"]]
+        c.pop("past_windows")
         return c
 
     narrative_events = [_slim_event(e) for e in events_out]
@@ -405,6 +469,12 @@ def chart(req: BirthRequest, request: Request):
                "moon": {"sign": moon.chain.sign, "nakshatra": moon.chain.nakshatra,
                         "star_lord": moon.chain.star_lord},
                "birth_dasha_lord": birth_lord,
+               # The chapter of life the reading is asked to describe.
+               "running_periods": [
+                   {"level": level, "lord": p.lord, "start": p.start.strftime("%Y-%m-%d"),
+                    "end": p.end.strftime("%Y-%m-%d"), "signifies_houses": planet_sig[p.lord]}
+                   for level, p in zip(("mahadasha", "bhukti", "antara"),
+                                       kd.find_active(timeline, now, 3))],
                "ruling_planets": rp.ordered, "events": narrative_events}
 
     narrative = interp.interpret(summary) if req.interpret else None
@@ -412,6 +482,7 @@ def chart(req: BirthRequest, request: Request):
     return {"birth": summary["birth"], "ayanamsa": round(chart.ayanamsa, 6),
             "chart": _serialize_chart(chart), "dasha": _serialize_dasha(timeline, depth=2),
             "house_significators": house_sig, "planet_significators": planet_sig,
+            "nodes_act_for": nodes_act_for, "time_margins": margins,
             "ruling_planets": _serialize_rp(rp), "events": events_out,
             "narrative": narrative}
 

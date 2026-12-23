@@ -1,28 +1,30 @@
+# From kp-astrology 0.2.0, ruling.py. Change it there; see tools/engine_from_package.py.
 """
-KP Astrology Engine — Ruling Planets (RP)
+Ruling Planets of a moment.
 
-The Ruling Planets are the planetary factors governing the moment of judgment.
-KP uses them to confirm and sharpen timing: an event is trusted when the running
-dasha-lord significators and the Ruling Planets agree.
+The planets governing the moment of judgment. KP uses them to choose among the
+significators of a matter: those that are also ruling planets are the ones
+whose periods and transits bring it.
 
-The classical set (in order of strength) plus the later additions:
-  1. Day lord (weekday ruler, counted from sunrise)
-  2. Moon star (nakshatra) lord      <- often weighted most heavily
-  3. Moon sign lord
-  4. Lagna (Ascendant) star lord
-  5. Lagna sign lord
-  + Lagna sub lord and Moon sub lord (added later by KSK as fine deciders)
+In order of strength:
+  1. star lord of the Lagna (Ascendant)   <- the last Krishnamurti added
+  2. sign lord of the Lagna
+  3. star lord of the Moon
+  4. sign lord of the Moon
+  5. lord of the day, counted from sunrise to sunrise
 
-Rahu/Ketu: if a node tenants the sign/star of an RP, or aspects/conjoins the
-Lagna or Moon, it joins the RP set as an agent. A retrograde RP is flagged
-(senior practitioners often discard a retrograde RP or read it as delay).
+Rahu or Ketu joins them when it acts for one of the five: conjoined with it,
+aspected by it, or in its sign or star.
+
+The sub lords of the Lagna and the Moon are given too, but by Krishnamurti's
+usage they are not ruling planets. A retrograde ruling planet is flagged:
+it gives its result after turning direct.
 """
 
 from dataclasses import dataclass, field
-from datetime import datetime
-from typing import List, Optional
+from typing import Dict, List
 import kp_engine as kp
-from kp_significators import CONJUNCTION_ORB   # one pada, 3 deg 20 min
+import kp_significators as sig
 
 
 @dataclass
@@ -35,81 +37,35 @@ class RulingPlanets:
     lagna_sign_lord: str
     lagna_star_lord: str
     lagna_sub_lord: str
-    ordered: List[str] = field(default_factory=list)     # de-duplicated, strongest first
-    retrograde_flags: dict = field(default_factory=dict)
-    node_agents: List[str] = field(default_factory=list)
+    ordered: List[str] = field(default_factory=list)     # each once, strongest first, then nodes
+    retrograde_flags: Dict[str, bool] = field(default_factory=dict)
+    node_agents: Dict[str, List[str]] = field(default_factory=dict)  # node -> ruling planets it acts for
 
 
 def compute_ruling_planets(jd: float, latitude: float, longitude_geo: float,
                            moment_label: str = "") -> RulingPlanets:
     chart = kp.compute_chart_jd(jd, latitude, longitude_geo)
+    idx = sig.build_index(chart)
     asc = chart.cusps[0].chain
-    moon = next(p for p in chart.planets if p.name == "Moon")
-    dl = kp.day_lord(jd, latitude, longitude_geo)
-
+    moon = idx.planet_by_name["Moon"].chain
     rp = RulingPlanets(
         moment=moment_label,
-        day_lord=dl,
-        moon_sign_lord=moon.chain.sign_lord,
-        moon_star_lord=moon.chain.star_lord,
-        moon_sub_lord=moon.chain.sub_lord,
-        lagna_sign_lord=asc.sign_lord,
-        lagna_star_lord=asc.star_lord,
-        lagna_sub_lord=asc.sub_lord,
-    )
+        day_lord=kp.day_lord(jd, latitude, longitude_geo),
+        moon_sign_lord=moon.sign_lord, moon_star_lord=moon.star_lord,
+        moon_sub_lord=moon.sub_lord,
+        lagna_sign_lord=asc.sign_lord, lagna_star_lord=asc.star_lord,
+        lagna_sub_lord=asc.sub_lord)
 
-    # Strength order per KP convention.
-    order = [rp.day_lord, rp.moon_star_lord, rp.moon_sign_lord,
-             rp.lagna_star_lord, rp.lagna_sign_lord,
-             rp.lagna_sub_lord, rp.moon_sub_lord]
-    seen, ordered = set(), []
-    for p in order:
-        if p and p not in seen:
-            seen.add(p)
-            ordered.append(p)
-
-    # Node agents: a node joins if it conjoins/aspects Lagna or Moon, or tenants
-    # the sign/star of any RP.
-    asc_lon = chart.cusps[0].longitude
-    for node in ("Rahu", "Ketu"):
-        np_ = next(p for p in chart.planets if p.name == node)
-        joins = False
-        # Conjunction with Moon or Lagna, judged on the SAME orb the
-        # significator tables use (one pada). A 5-degree orb here would let a
-        # node qualify as a Ruling Planet at 4 deg 15 min while being treated
-        # as unconjoined in the significator table -- an internal
-        # contradiction in exactly the place timing is decided.
-        if min(abs((np_.longitude - moon.longitude) % 360),
-               360 - abs((np_.longitude - moon.longitude) % 360)) <= CONJUNCTION_ORB:
-            joins = True
-        if min(abs((np_.longitude - asc_lon) % 360),
-               360 - abs((np_.longitude - asc_lon) % 360)) <= CONJUNCTION_ORB:
-            joins = True
-        # tenants the sign or star of an RP
-        if np_.chain.sign_lord in ordered or np_.chain.star_lord in ordered:
-            joins = True
-        if joins and node not in ordered:
-            ordered.append(node)
-            rp.node_agents.append(node)
-
-    rp.ordered = ordered
-    rp.retrograde_flags = {p.name: p.retrograde for p in chart.planets
-                           if p.name in ordered}
+    five = list(dict.fromkeys([rp.lagna_star_lord, rp.lagna_sign_lord,
+                               rp.moon_star_lord, rp.moon_sign_lord, rp.day_lord]))
+    for node in sig.NODES:
+        if node in five:
+            continue
+        channels = sig.node_represents(node, chart, idx) + [idx.star_lord_of[node]]
+        acts_for = [p for p in five if p in channels]
+        if acts_for:
+            rp.node_agents[node] = acts_for
+    rp.ordered = five + list(rp.node_agents)
+    rp.retrograde_flags = {name: idx.planet_by_name[name].retrograde
+                           for name in rp.ordered}
     return rp
-
-
-def rp_agreement(rp: RulingPlanets, significators: List[str]) -> dict:
-    """How strongly the Ruling Planets agree with a set of event significators.
-    Returns overlap and a 0..1 agreement score (weighted by RP strength rank)."""
-    overlap = [p for p in rp.ordered if p in set(significators)]
-    # weight: earlier RPs (stronger) count more
-    weight = 0.0
-    total = 0.0
-    for i, p in enumerate(rp.ordered):
-        w = 1.0 / (i + 1)
-        total += w
-        if p in set(significators):
-            weight += w
-    score = (weight / total) if total else 0.0
-    return {"overlap": overlap, "score": round(score, 3),
-            "agree": len(overlap) >= 2}

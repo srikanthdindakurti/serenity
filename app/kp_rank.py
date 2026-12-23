@@ -1,5 +1,6 @@
+# From kp-astrology 0.2.0, ranking.py. Change it there; see tools/engine_from_package.py.
 """
-KP Astrology Engine — Window ranking (corrected)
+Ranking of the timing periods.
 
 Re-scores timing windows with the proper per-level KP test AND the sub-lord
 gatekeeper:
@@ -13,9 +14,9 @@ gatekeeper:
   - Negating-house signification by the star-lord layer is also penalized.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, replace
 from datetime import datetime
-from typing import Dict, List, Set
+from typing import List, Optional, Set
 import kp_engine as kp
 import kp_significators as sig
 import kp_dasha as kd
@@ -47,7 +48,7 @@ class RankedWindow:
 
 
 def rank_windows(event_key, chart, idx, windows) -> List[RankedWindow]:
-    f = kpr.EVENT_FORMULAS[event_key]
+    f = kpr.formula(event_key)
     primary = f.primary
     group = set(f.group)
     negating = set(f.negating)
@@ -123,10 +124,18 @@ class RankedEventAnalysis:
     all_ranked: List[RankedWindow]
 
 
+def not_before(windows: List[RankedWindow], moment: Optional[datetime]) -> List[RankedWindow]:
+    """Only what is left of the windows after a moment (all of them if None)."""
+    if moment is None:
+        return list(windows)
+    return [replace(w, start=max(w.start, moment)) for w in windows if w.end > moment]
+
+
 def analyze_event_ranked(event_key, chart, idx, timeline, birth_dt,
-                         horizon_years=90.0, level=3, min_score=0.72) -> RankedEventAnalysis:
+                         horizon_years=90.0, level=3, min_score=0.72,
+                         promise: Optional[kpr.PromiseResult] = None) -> RankedEventAnalysis:
     base = kpr.analyze_event(event_key, chart, idx, timeline, birth_dt,
-                             horizon_years=horizon_years, level=level)
+                             horizon_years=horizon_years, level=level, promise=promise)
     all_ranked = rank_windows(event_key, chart, idx, base.windows)
     strong = strong_windows(event_key, chart, idx, base.windows, min_score=min_score)
     return RankedEventAnalysis(event=base.event, promise=base.promise,

@@ -1,22 +1,19 @@
-"""Check: Moon nakshatra segments used for transit triggers.
+"""Check: the Sun and Moon windows inside favourable dasha periods.
 
-Proves, over several independent multi-month spans and a range of timezone
-offsets, that:
+For several charts and time zones, every ten minutes of a period:
 
-  1. Segments TILE the scanned range with no gap and no overlap -- the egress
-     of one star is exactly the ingress of the next.
-  2. Every reported boundary is a real nakshatra boundary: one second inside
-     the segment the Moon is in the segment's nakshatra, and one second past
-     the egress it is in the next one.
-  3. Only the FIRST segment may carry partial_start and only the LAST may carry
-     partial_end, and those flags agree with the reported boundaries.
-  4. Every full pass lasts between 20.5 and 28.5 hours -- the physical range
-     for the Moon's speed. A partial segment now reports its TRUE length, so
-     this applies to every segment, which is the whole point of the change.
-  5. trigger_days_for_window returns hits in chronological order.
+  1. the moment lies in a Sun window exactly when the lords of the Sun's sign,
+     star and sub are all among the maha, bhukti, antara and sukshma lords
+     running then, all four of which signify the matter;
+  2. it lies in a strong Moon window exactly when that is so and the lords of the
+     Moon's star and sub are among them too; in a moderate one when it is not so,
+     but the lords of the Moon's sign, star and sub all are;
+  3. the windows are in order, do not overlap, and stay inside the period;
+
+and two timings printed by Krishnamurti (Reader III) come out.
 
 Run:
-  ssh root@<host> "/opt/serenity_kp/venv/bin/python3 \
+  ssh root@<host> "/opt/serenity_kp/venv/bin/python3 \\
       /opt/serenity_kp/app/check_transit_windows.py"
 
 Exits non-zero on any failure.
@@ -28,15 +25,14 @@ from datetime import datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import kp_dasha as kd
 import kp_engine as kp
+import kp_predict as kpr
+import kp_significators as sig
 import kp_transit as ktr
 
 FAILS = []
 CHECKS = 0
-
-MIN_HOURS = 20.5
-MAX_HOURS = 28.5
-SEC = timedelta(seconds=1)
 
 
 def check(cond, msg):
@@ -46,129 +42,96 @@ def check(cond, msg):
         FAILS.append(msg)
 
 
-def star_at(dt, tz):
-    lon = ktr._moon_lon(dt, tz)
-    nak_i, _, _ = kp.nakshatra_of(lon)
-    return nak_i
+def lords(longitude):
+    c = kp.resolve_lords(longitude)
+    return c.sign_lord, c.star_lord, c.sub_lord
 
 
-def run_span(label, start, end, tz):
-    segs = ktr.moon_star_segments_detailed(start, end, tz)
-    check(len(segs) > 0, f"{label}: no segments returned")
-    if not segs:
-        return
-
-    # 1. contiguity
-    for a, b in zip(segs, segs[1:]):
-        check(a.end == b.start,
-              f"{label}: gap/overlap between {a.end} and {b.start}")
-
-    # coverage of the requested range
-    check(segs[0].start <= start,
-          f"{label}: first segment starts {segs[0].start} after range start {start}")
-    check(segs[-1].end >= end,
-          f"{label}: last segment ends {segs[-1].end} before range end {end}")
-
-    for i, s in enumerate(segs):
-        tag = f"{label}: seg {i} ({s.start} -> {s.end}, {s.star_lord})"
-
-        # 2. boundaries are real nakshatra boundaries
-        check(star_at(s.start + SEC, tz) == s.nak_index,
-              f"{tag}: one second after ingress the Moon is not in nakshatra "
-              f"{s.nak_index}")
-        check(star_at(s.end - SEC, tz) == s.nak_index,
-              f"{tag}: one second before egress the Moon is not in nakshatra "
-              f"{s.nak_index}")
-        check(star_at(s.end + SEC, tz) == (s.nak_index + 1) % 27,
-              f"{tag}: one second after egress the Moon is not in the next "
-              f"nakshatra")
-
-        # star lord must match the nakshatra table
-        check(s.star_lord == kp.NAKSHATRAS[s.nak_index][1],
-              f"{tag}: star lord does not match the nakshatra table")
-
-        # 3. partial flags
-        check(s.partial_start == (s.start < start),
-              f"{tag}: partial_start={s.partial_start} disagrees with boundary")
-        check(s.partial_end == (s.end > end),
-              f"{tag}: partial_end={s.partial_end} disagrees with boundary")
-        if i > 0:
-            check(not s.partial_start,
-                  f"{tag}: only the first segment may be partial at the start")
-        if i < len(segs) - 1:
-            check(not s.partial_end,
-                  f"{tag}: only the last segment may be partial at the end")
-
-        # 4. physical duration, on the TRUE window
-        hrs = (s.end - s.start).total_seconds() / 3600.0
-        check(MIN_HOURS <= hrs <= MAX_HOURS,
-              f"{tag}: duration {hrs:.2f}h outside {MIN_HOURS}-{MAX_HOURS}h")
-        check(abs(s.hours - round(hrs, 2)) < 0.02,
-              f"{tag}: reported hours {s.hours} != measured {hrs:.2f}")
-
-    print(f"  {label}: {len(segs)} segments, "
-          f"{segs[0].start:%Y-%m-%d %H:%M} -> {segs[-1].end:%Y-%m-%d %H:%M}, "
-          f"partial start={segs[0].partial_start} end={segs[-1].partial_end}")
+def run_chart(label, birth, tz, lat, lon, event, start, days):
+    chart = kp.compute_chart(birth.year, birth.month, birth.day, birth.hour,
+                             birth.minute, 0, tz, lat, lon)
+    idx = sig.build_index(chart)
+    timeline, _, _ = kd.build_dasha_timeline(birth, idx.planet_by_name["Moon"].longitude,
+                                             max_level=5)
+    signify = {p for h in kpr.EVENT_FORMULAS[event].group
+               for p in sig.house_significators(h, chart, idx).ranked()}
+    end, tick = start + timedelta(days=days), timedelta(milliseconds=1)
+    sun, moon = ktr.scan(ktr.supporting_stretches(timeline, signify, start, end), tz)
+    for name, windows in (("Sun", sun), ("Moon", moon)):
+        check(all(w.start < w.end and start - tick <= w.start and w.end <= end + tick
+                  for w in windows),
+              f"{label}: a {name} window is empty or leaves the period")
+        check(all(a.end <= b.start for a, b in zip(windows, windows[1:])),
+              f"{label}: {name} windows out of order or overlapping")
+    edges = [x for w in sun + moon for x in (w.start, w.end)]
+    t, i, j = start, 0, 0
+    while t < end:
+        while i < len(sun) and sun[i].end <= t:
+            i += 1
+        while j < len(moon) and moon[j].end <= t:
+            j += 1
+        if not any(abs(t - x) < timedelta(seconds=2) for x in edges):
+            running = {p.lord for p in kd.find_active(timeline, t, 4)}
+            jd = kp.julian_day(t.year, t.month, t.day, t.hour, t.minute, t.second, tz)
+            s, m = lords(kp.sun_longitude(jd)), lords(kp.moon_longitude(jd))
+            ok = running <= signify
+            want_sun = ok and set(s) <= running
+            want = ("strong" if want_sun and set(m[1:]) <= running else
+                    "moderate" if ok and not want_sun and set(m) <= running else None)
+            check((i < len(sun) and sun[i].start <= t) == want_sun, f"{label}: Sun at {t}")
+            got = moon[j] if j < len(moon) and moon[j].start <= t else None
+            check((got.quality if got else None) == want, f"{label}: Moon at {t}")
+            if got:
+                check((got.sign_lord, got.star_lord, got.sub_lord) == m, f"{label}: lords at {t}")
+        t += timedelta(minutes=10)
+    strong = sum(w.quality == "strong" for w in moon)
+    print(f"  {label}: {len(sun)} Sun windows, {len(moon)} Moon windows, {strong} strong")
+    return len(moon)
 
 
-def run_ordering(tz):
-    """trigger_days_for_window must return chronologically."""
-    start = datetime(2027, 1, 15, 9, 40)
-    end = start + timedelta(days=150)
-    sigs = {"Venus", "Mars", "Jupiter", "Moon", "Saturn"}
-    hits = ktr.trigger_days_for_window(sigs, start, end, tz, max_hits=6)
-    check(len(hits) > 0, "ordering: no hits produced for a broad significator set")
-    for a, b in zip(hits, hits[1:]):
-        check(a.start <= b.start,
-              f"ordering: hits out of sequence, {a.start} before {b.start}")
-    # legacy keyword must still work
-    legacy = ktr.trigger_days_for_window(sigs, start, end, tz, max_days=6)
-    check(len(legacy) == len(hits), "ordering: max_days alias changed the result")
-    print(f"  ordering: {len(hits)} hits, chronological, max_days alias intact")
-
-
-def run_compat(tz):
-    """The old 4-tuple view must still tile the scanned range, clipped."""
-    start = datetime(2026, 11, 3, 21, 5)
-    end = start + timedelta(days=40)
-    tup = ktr.moon_star_segments(start, end, tz)
-    check(tup[0][0] == start, "compat: clipped view does not start at range start")
-    check(tup[-1][1] == end, "compat: clipped view does not end at range end")
-    for a, b in zip(tup, tup[1:]):
-        check(a[1] == b[0], f"compat: gap between {a[1]} and {b[0]}")
-    check(all(len(x) == 4 for x in tup), "compat: tuple shape changed")
-    print(f"  compat: {len(tup)} clipped 4-tuples, contiguous")
+def run_printed():
+    day = datetime(1969, 2, 27)
+    sun, moon = ktr.scan([(frozenset(("Sun", "Saturn", "Rahu", "Ketu")), day,
+                           day + timedelta(days=1))], 5.5)
+    check([(w.sign_lord, w.star_lord, w.sub_lord) for w in sun] == [("Saturn", "Rahu", "Ketu")],
+          "Reader III pp. 374-377: the Sun on 27 February 1969")
+    check(any(w.star_lord == "Rahu" and w.quality == "strong" for w in moon),
+          "Reader III pp. 374-377: the Moon on 27 February 1969")
+    sun, _ = ktr.scan([(frozenset(("Jupiter", "Saturn", "Ketu")), datetime(1980, 3, 1),
+                        datetime(1980, 4, 10))], 5.5)
+    check(any(w.start.date() == datetime(1980, 3, 21).date() and
+              (w.sign_lord, w.star_lord, w.sub_lord) == ("Jupiter", "Saturn", "Ketu") for w in sun),
+          "Reader III p. 195: the Sun on 21 March 1980")
+    print("  Krishnamurti's two printed timings")
 
 
 def main():
     print(f"ephemeris in use: {kp.ephemeris_in_use()}")
-    print("Moon star segments")
-
-    spans = [
-        ("IST 2026 Q4", datetime(2026, 10, 1, 0, 0), 95, 5.5),
-        ("IST mid-month start", datetime(2027, 3, 17, 14, 26), 70, 5.5),
-        ("IST leap-year span", datetime(2028, 2, 20, 6, 0), 45, 5.5),
-        ("UTC", datetime(2027, 6, 5, 0, 0), 60, 0.0),
-        ("UTC-08:00", datetime(2027, 8, 11, 23, 59), 60, -8.0),
-        ("UTC+13:00", datetime(2027, 9, 2, 3, 30), 60, 13.0),
-        ("Nepal +05:45", datetime(2027, 5, 9, 12, 0), 45, 5.75),
-    ]
-    for label, start, days, tz in spans:
-        run_span(label, start, start + timedelta(days=days), tz)
-
-    print("Ordering and back-compatibility")
-    run_ordering(5.5)
-    run_compat(5.5)
+    print("Transit windows, every ten minutes")
+    found = 0
+    for args in (
+        ("UTC+05:30, all planets signify", datetime(1990, 8, 15, 10, 30), 5.5, 28.6139, 77.2090,
+         "career_service", datetime(2032, 6, 13), 200),
+        ("UTC-05:00, one does not", datetime(1990, 8, 15, 10, 30), -5.0, 40.71, -74.01,
+         "love_marriage", datetime(2027, 6, 13), 200),
+        ("UTC+13:00", datetime(1976, 2, 3, 23, 50), 13.0, -36.85, 174.76,
+         "good_health", datetime(2028, 1, 1), 200),
+        ("Nepal +05:45", datetime(2001, 11, 30, 4, 5), 5.75, 27.7, 85.3,
+         "love_marriage", datetime(2029, 1, 1), 200),
+    ):
+        found += run_chart(*args)
+    check(found > 50, "hardly any windows found: the check proves nothing")
+    run_printed()
 
     print()
     if FAILS:
-        print(f"FAIL — {len(FAILS)} of {CHECKS} checks failed:")
+        print(f"FAIL \u2014 {len(FAILS)} of {CHECKS} checks failed:")
         for f in FAILS[:40]:
             print("  -", f)
         if len(FAILS) > 40:
             print(f"  ... and {len(FAILS) - 40} more")
         sys.exit(1)
-    print(f"PASS — {CHECKS} checks, no failures.")
+    print(f"PASS \u2014 {CHECKS} checks, no failures.")
 
 
 if __name__ == "__main__":

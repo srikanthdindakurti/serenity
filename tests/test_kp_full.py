@@ -51,17 +51,17 @@ b = m.children[0]; a = b.children[0]; s = a.children[0]
 check("Maha>Bhukti>Antara>Sukshma>Prana present", len(s.children)==9 and s.children[0].level==5)
 check("Prana label correct", s.children[0].label()=="Prana")
 
-print("\n=== D. Promise uses classical 'any of group' + gatekeeper + retro ===")
+print("\n=== D. Promise uses classical 'any of group' + gatekeeper ===")
 pm = kpr.assess_promise("marriage", ch, idx)
 check("marriage promise computed", pm.csl in sig.ALL_PLANETS)
 check("gatekeeper verdict valid", pm.gatekeeper in ("supports","neutral","denies"))
 check("strength valid", pm.strength in ("strong","partial","weak","denied"))
 print(f"    Marriage: {pm.strength}; CSL {pm.csl} (star {pm.csl_star_lord}); "
-      f"gate={pm.gatekeeper}; covers {pm.group_covered}; retro_block={pm.retro_block}")
+      f"gate={pm.gatekeeper}; covers {pm.group_covered}")
 # 'any of group' means: if CSL signifies even one group house and not blocked, promised.
 covered_any = len(pm.group_covered) >= 1
 check("promise consistent with 'any group house' rule",
-      pm.promised == (covered_any and pm.gatekeeper!="denies" and not pm.retro_block
+      pm.promised == (covered_any and pm.gatekeeper!="denies"
                       and not (len(pm.negation_hit)>=2 and len(pm.negation_hit)>len(pm.group_covered))))
 
 print("\n=== E. Gatekeeper actually filters (sub lord denial possible) ===")
@@ -96,8 +96,7 @@ for tz, la, lo, h, want in ((5.5, 28.6139, 77.2090, 0, "Mars"), (5.5, 28.6139, 7
 check("RP ordered non-empty", len(rp.ordered) >= 4)
 check("RP has lagna + moon lords", rp.moon_star_lord in sig.ALL_PLANETS and rp.lagna_sign_lord in sig.ALL_PLANETS)
 print(f"    RP order: {rp.ordered}")
-ag = rul.rp_agreement(rp, [rp.moon_star_lord, rp.day_lord])
-check("RP agreement detects overlap", ag["agree"] and ag["score"]>0)
+check("RP strongest is the lagna star lord", rp.ordered[0] == rp.lagna_star_lord)
 
 print("\n=== H. Horary 1-249 ===")
 check("249 table complete", len(kp._HORARY_249)==249)
@@ -116,12 +115,14 @@ sigset = set()
 for h in kpr.EVENT_FORMULAS["marriage"].group:
     for pl in sig.house_significators(h, ch, idx).ranked():
         sigset.add(pl)
-hits = ktr.scan_transits(sigset, datetime(2025,1,1), datetime(2025,3,1), 5.5)
-check("transit scan returns hits", isinstance(hits, list))
-check("transit hits have Moon star lord in significators",
-      all(h.moon_star_lord in sigset for h in hits))
+stretches = ktr.supporting_stretches(timeline, sigset, datetime(2025,1,1), datetime(2026,1,1))
+sun, hits = ktr.scan(stretches, 5.5)
+check("transit scan returns hits", len(hits) > 0)
+check("every Moon window's star and sub lords signify the matter",
+      all({h.star_lord, h.sub_lord} <= sigset for h in hits))
+check("windows are in order and do not overlap", all(x.end <= y.start for x, y in zip(hits, hits[1:])))
 if hits:
-    print(f"    e.g. {hits[0].date}: Moon star {hits[0].moon_star_lord} ({hits[0].quality})")
+    print(f"    e.g. {hits[0].start}: Moon in {hits[0].star_lord}'s star, {hits[0].sub_lord}'s sub ({hits[0].quality})")
 
 print("\n=== J. Determinism ===")
 a = kr.analyze_event_ranked("wealth", ch, idx, timeline, birth, level=3)

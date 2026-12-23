@@ -45,7 +45,7 @@ is for entertainment, education and study.
 Needs Python 3.12 or newer.
 
 ```
-git clone <this repository>
+git clone https://github.com/srikanthdindakurti/serenity
 cd serenity
 python -m venv venv
 venv/bin/pip install -r requirements.txt        # Windows: venv\Scripts\pip

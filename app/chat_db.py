@@ -393,6 +393,10 @@ def find_or_create_conversation(user_id: int, engine: str, birth_key: str,
     now = int(time.time())
     con = _connect()
     try:
+        # Take the write lock BEFORE looking, so that two requests arriving
+        # together (two worker processes) cannot both find nothing and both
+        # create a discussion for the same chart.
+        con.execute("BEGIN IMMEDIATE")
         if not fresh:
             row = con.execute(
                 "SELECT id FROM conversations WHERE user_id=? AND engine=? "

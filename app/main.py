@@ -535,7 +535,7 @@ def index():
 
 # Tab icons, and the picture shown when the link is shared. Listed one by one,
 # so nothing else in static/ is ever served as a raw file.
-_IMAGES = {"favicon.ico": "image/x-icon", "favicon.svg": "image/svg+xml",
+_IMAGES = {"favicon.ico": "image/x-icon",
            "apple-touch-icon.png": "image/png", "og-image.jpg": "image/jpeg"}
 
 

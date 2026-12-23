@@ -9,8 +9,7 @@
 <title>Serenity KP — Krishnamurti Paddhati Analysis</title>
 <meta name="description" content="Free Vedic and KP birth charts with a plain-language reading and a PDF report. Take both charts to your own AI and keep asking.">
 <link rel="canonical" href="{{SITE_URL}}/">
-<link rel="icon" href="/favicon.ico" sizes="48x48">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0d1026">
 <!-- What LinkedIn, X, WhatsApp and others show when the link is shared -->
@@ -893,7 +892,10 @@ const FIELDS = {
   natal: {dob:'dob',  tob:'tob',  gender:'gender',  place:'place',  lat:'lat',  lon:'lon',  tz:'tz'},
   vedic: {dob:'vdob', tob:'vtob', gender:'vgender', place:'vplace', lat:'vlat', lon:'vlon', tz:'vtz'}
 };
-const resultCache = { natal:{}, vedic:{} };
+const resultCache = { natal:{}, vedic:{} };   // birth -> { data, payload }
+const readingCache = { natal:{}, vedic:{} };  // birth -> { data, payload, text, source }
+const readingPending = { natal:{}, vedic:{} };// birth -> true while being written
+const shown = { natal:null, vedic:null };     // { key, payload } of the chart on screen
 let sessionCast = false;
 let currentMode = 'vedic';
 
@@ -905,24 +907,34 @@ function otherMode(m){ return m==='vedic' ? 'natal' : 'vedic'; }
 function saveBirth(b){ try{ localStorage.setItem(BIRTH_KEY, JSON.stringify(b)); }catch(e){} }
 function loadBirth(){ try{ return JSON.parse(localStorage.getItem(BIRTH_KEY)); }catch(e){ return null; } }
 
-// Both cast functions call this on a successful reading.
-function onCastSuccess(m, data){
+// Both cast functions call this once the chart is on screen. `key` was taken
+// when the request was sent, so editing the form meanwhile cannot mislabel it.
+function onCastSuccess(m, data, payload, key){
   const b = getBirth(m);
   saveBirth(b);                  // persist for the next page load
   setBirth(otherMode(m), b);     // mirror into the other system's form
-  resultCache[m][birthKey(m)] = data;
+  resultCache[m][key] = { data, payload };
   sessionCast = true;
+  onChartShown(m, key, payload);
 }
 // Show a mode's chart automatically: from cache if we have it, else cast once.
 function autoShow(m){
   if(!birthComplete(m)) return;
-  const cached = resultCache[m][birthKey(m)];
-  if(cached){ (m==='vedic'?renderVedic:render)(cached); }
-  else { (m==='vedic'?vcast:cast)(); }
+  const key = birthKey(m), cached = resultCache[m][key];
+  if(cached){
+    (m==='vedic'?renderVedic:render)(cached.data);
+    onChartShown(m, key, cached.payload);
+  } else { (m==='vedic'?vcast:cast)(); }
+}
+// The chart now on screen; its reading comes back with it if there is one.
+function onChartShown(m, key, payload){
+  shown[m] = { key, payload };
+  if(readingCache[m][key]) showReading(m, readingCache[m][key]);
+  else if(readingPending[m][key]) showReadingWait(m);
 }
 
 el('castBtn').addEventListener('click', cast);
-el('readingBtn').addEventListener('click', loadKpReading);
+el('readingBtn').addEventListener('click', () => loadReading('natal'));
 
 async function cast(){
   const btn = el('castBtn'); el('err').textContent = "";
@@ -945,7 +957,7 @@ async function cast(){
     tz_offset_hours: tz!=="" ? parseFloat(tz) : null,
     interpret: false
   };
-  window._kpPayload = payload;                  // the chart on screen, for the PDF report
+  const key = birthKey('natal');
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Casting the chart…';
   try{
     const r = await fetch(API + "/api/chart", {
@@ -954,7 +966,7 @@ async function cast(){
     });
     if(!r.ok){ const e = await r.json().catch(()=>({detail:"Error"}));
       throw new Error(e.detail || ("HTTP "+r.status)); }
-    const data = await r.json(); render(data); onCastSuccess('natal', data);
+    const data = await r.json(); render(data); onCastSuccess('natal', data, payload, key);
   }catch(e){
     el('err').textContent = e.message || "Something went wrong.";
   }finally{
@@ -975,48 +987,66 @@ function resetReadingGate(){
   pdfHint('kp');
 }
 
-async function loadKpReading(){
-  const dob = el('dob').value, tob = el('tob').value || "12:00";
-  if(!dob){ el('err').textContent = "Cast a chart first."; return; }
-  const place = el('place').value.trim();
-  const lat = el('lat').value, lon = el('lon').value, tz = el('tz').value;
-  const [Y,Mo,D] = dob.split('-').map(Number);
-  const [H,Mi] = tob.split(':').map(Number);
-  const payload = {
-    year:Y, month:Mo, day:D, hour:H, minute:Mi, second:0,
-    gender: el('gender').value || null, place: place || null,
-    latitude: lat!=="" ? parseFloat(lat) : null,
-    longitude: lon!=="" ? parseFloat(lon) : null,
-    tz_offset_hours: tz!=="" ? parseFloat(tz) : null,
-    interpret: true
-  };
-  const gate = el('readingGate'), sk = el('readingSkeleton'),
-        nar = el('narrative'), src = el('narrativeSrc');
-  gate.style.display = 'none'; sk.style.display = ''; nar.style.display = 'none'; src.style.display = 'none';
+// ---- the reading, both pages ----
+// Written once per chart and kept while the page is open: switching between
+// Vedic and KP, or back to an earlier chart, shows the same reading again.
+const READING_IDS = {
+  natal: { gate:'readingGate',  wait:'readingSkeleton',  nar:'narrative',  src:'narrativeSrc',
+           err:'err',  url:'/api/chart', chat:'kp' },
+  vedic: { gate:'vReadingGate', wait:'vReadingSkeleton', nar:'vNarrative', src:'vNarrativeSrc',
+           err:'verr', url:'/api/vedic', chat:'vedic' }
+};
+function readingParts(m){
+  const i = READING_IDS[m];
+  return { gate: el(i.gate), wait: el(i.wait), nar: el(i.nar), src: el(i.src) };
+}
+function showReadingWait(m){
+  const p = readingParts(m);
+  p.gate.style.display = 'none'; p.wait.style.display = '';
+  p.nar.style.display = 'none'; p.src.style.display = 'none';
+}
+function showReading(m, r){
+  const p = readingParts(m);
+  p.gate.style.display = 'none'; p.wait.style.display = 'none';
+  p.nar.textContent = r.text;   p.nar.style.display = '';
+  p.src.textContent = r.source; p.src.style.display = '';
+  serenityChat.reveal(READING_IDS[m].chat, r.payload, r.data, r.text);
+  pdfHint(READING_IDS[m].chat);
+}
+
+async function loadReading(m){
+  const i = READING_IDS[m], chart = shown[m];
+  if(!chart){ el(i.err).textContent = "Cast a chart first."; return; }
+  if(readingPending[m][chart.key]) return;
+  const onScreen = () => shown[m] && shown[m].key === chart.key;   // still this chart?
+  const payload = Object.assign({}, chart.payload, { interpret: true });
+  el(i.err).textContent = '';
+  readingPending[m][chart.key] = true;
+  showReadingWait(m);
+  let error = '';
   try{
-    const r = await fetch(API + "/api/chart", {
+    const r = await fetch(API + i.url, {
       method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify(payload) });
     if(!r.ok){ const e = await r.json().catch(()=>({detail:"Error"}));
       throw new Error(e.detail || ("HTTP "+r.status)); }
     const data = await r.json();
-    sk.style.display = 'none';
     if(data.narrative && data.narrative.narrative){
-      nar.textContent = data.narrative.narrative; nar.style.display = '';
-      src.textContent = data.narrative.source === 'llm'
-        ? 'A personalised reading composed from your computed chart.'
-        : 'A structured reading composed from your computed chart.';
-      src.style.display = '';
-      serenityChat.reveal('kp', payload, data, data.narrative.narrative);
-      pdfHint('kp');
-    } else {
-      gate.style.display = '';
-      el('err').textContent = 'The reading could not be generated just now. Please try again.';
-    }
+      readingCache[m][chart.key] = { data, payload, text: data.narrative.narrative,
+        source: data.narrative.source === 'llm'
+          ? 'A personalised reading composed from your computed chart.'
+          : 'A structured reading composed from your computed chart.' };
+    } else error = 'The reading could not be generated just now. Please try again.';
   }catch(e){
-    sk.style.display = 'none'; gate.style.display = '';
-    el('err').textContent = e.message || 'The reading could not be generated just now.';
+    error = e.message || 'The reading could not be generated just now.';
   }
+  delete readingPending[m][chart.key];
+  if(!onScreen()) return;                    // kept; shown when they come back to it
+  if(error){
+    const p = readingParts(m);
+    p.wait.style.display = 'none'; p.gate.style.display = '';
+    el(i.err).textContent = error;
+  } else if(currentMode === m) showReading(m, readingCache[m][chart.key]);
 }
 
 // ---------------------------------------------------------------------------
@@ -1040,7 +1070,8 @@ function pdfHint(which, text, isErr){
 }
 async function downloadReport(which){
   const ids = PDF_IDS[which];
-  const payload = which === 'kp' ? window._kpPayload : window._vReadingPayload;
+  const onScreen = shown[which === 'kp' ? 'natal' : 'vedic'];
+  const payload = onScreen && onScreen.payload;
   if(!payload){ pdfHint(which, 'Cast the chart first.', true); return; }
   const btn = el(ids.btn);
   const body = Object.assign({}, payload, { interpret:false,
@@ -1379,7 +1410,7 @@ function render(d){
 
 // ---- Vedic (Parashari) ----
 el('vcastBtn').addEventListener('click', vcast);
-el('vReadingBtn').addEventListener('click', loadVedicReading);
+el('vReadingBtn').addEventListener('click', () => loadReading('vedic'));
 async function vcast(){
   const btn = el('vcastBtn'); el('verr').textContent = "";
   const dob = el('vdob').value, tob = el('vtob').value || "12:00";
@@ -1398,7 +1429,7 @@ async function vcast(){
     tz_offset_hours: tz!=="" ? parseFloat(tz) : null,
     interpret: false
   };
-  window._vReadingPayload = payload;            // reused by the on-demand reading
+  const key = birthKey('vedic');
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Casting the chart…';
   try{
     const r = await fetch(API + "/api/vedic", {
@@ -1406,7 +1437,7 @@ async function vcast(){
       body: JSON.stringify(payload) });
     if(!r.ok){ const e = await r.json().catch(()=>({detail:"Error"}));
       throw new Error(e.detail || ("HTTP "+r.status)); }
-    const data = await r.json(); renderVedic(data); onCastSuccess('vedic', data);
+    const data = await r.json(); renderVedic(data); onCastSuccess('vedic', data, payload, key);
   }catch(e){ el('verr').textContent = e.message || "Something went wrong."; }
   finally{ btn.disabled = false; btn.textContent = "Reveal the Chart"; }
 }
@@ -1422,50 +1453,6 @@ function resetVReadingGate(){
   src.style.display = 'none'; src.textContent = '';
   const b = el('vReadingBtn'); if(b){ b.disabled = false; b.textContent = 'Generate my reading'; }
   pdfHint('vedic');
-}
-
-async function loadVedicReading(){
-  const dob = el('vdob').value, tob = el('vtob').value || "12:00";
-  if(!dob){ el('verr').textContent = "Cast a chart first."; return; }
-  const place = el('vplace').value.trim();
-  const lat = el('vlat').value, lon = el('vlon').value, tz = el('vtz').value;
-  const [Y,Mo,D] = dob.split('-').map(Number);
-  const [H,Mi] = tob.split(':').map(Number);
-  const payload = {
-    year:Y, month:Mo, day:D, hour:H, minute:Mi, second:0,
-    gender: el('vgender').value || null, place: place || null,
-    latitude: lat!=="" ? parseFloat(lat) : null,
-    longitude: lon!=="" ? parseFloat(lon) : null,
-    tz_offset_hours: tz!=="" ? parseFloat(tz) : null,
-    interpret: true
-  };
-  const gate = el('vReadingGate'), sk = el('vReadingSkeleton'),
-        nar = el('vNarrative'), src = el('vNarrativeSrc');
-  gate.style.display = 'none'; sk.style.display = ''; nar.style.display = 'none'; src.style.display = 'none';
-  try{
-    const r = await fetch(API + "/api/vedic", {
-      method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify(payload) });
-    if(!r.ok){ const e = await r.json().catch(()=>({detail:"Error"}));
-      throw new Error(e.detail || ("HTTP "+r.status)); }
-    const data = await r.json();
-    sk.style.display = 'none';
-    if(data.narrative && data.narrative.narrative){
-      nar.textContent = data.narrative.narrative; nar.style.display = '';
-      src.textContent = data.narrative.source === 'llm'
-        ? 'A personalised reading composed from your computed chart.'
-        : 'A structured reading composed from your computed chart.';
-      src.style.display = '';
-      serenityChat.reveal('vedic', payload, data, data.narrative.narrative);
-      pdfHint('vedic');
-    } else {
-      gate.style.display = '';
-      el('verr').textContent = 'The reading could not be generated just now. Please try again.';
-    }
-  }catch(e){
-    sk.style.display = 'none'; gate.style.display = '';
-    el('verr').textContent = e.message || 'The reading could not be generated just now.';
-  }
 }
 
 function vGradeBadge(g){
@@ -1855,15 +1842,27 @@ const serenityChat = (function(){
     return { facts, reading: s.reading || '' };
   }
 
-  async function startConv(en, fresh){
-    if(!chart.sig || !state.signedIn) return;
+  let revealWhenDone = null;                 // a page shown again during an answer
+  let opening = null;                        // {key, promise} while one is on its way
+  function startConv(en, fresh){
+    if(!chart.sig || !state.signedIn) return Promise.resolve();
+    const body = JSON.stringify({ birth: chart.birth,
+                                  vedic: slotBody('vedic'), kp: slotBody('kp'),
+                                  fresh: !!fresh });
+    // Signing in and showing the chart can both ask for the same discussion at
+    // the same moment: the second one waits for the first instead.
+    if(opening && opening.key === en + body) return opening.promise;
+    const mine = { key: en + body };
+    mine.promise = openConv(en, body).finally(() => { if(opening === mine) opening = null; });
+    opening = mine;
+    return mine.promise;
+  }
+
+  async function openConv(en, body){
     const d = ids(en); clearPayMarks(d); d.err.textContent = '';
     try{
       const r = await fetch(API + '/api/chat/start', { method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ birth: chart.birth,
-                               vedic: slotBody('vedic'), kp: slotBody('kp'),
-                               fresh: !!fresh }) });
+        headers:{'Content-Type':'application/json'}, body });
       if(r.status === 401){ state.signedIn = false; paintAuth(); return; }
       const j = await r.json();
       if(!j.ok){ d.err.textContent = j.error || 'Could not start the discussion.'; return; }
@@ -1961,6 +1960,10 @@ const serenityChat = (function(){
       busy = false; d.send.disabled = false; d.input.disabled = false;
       if(!outOfQuestions()) d.input.focus();
       d.msgs.scrollTop = d.msgs.scrollHeight;
+      if(revealWhenDone){                      // redraw it, new answer included
+        const e = revealWhenDone; revealWhenDone = null;
+        ensureOther(e).then(() => { if(state.signedIn) startConv(e); });
+      }
     }
   }
 
@@ -2543,6 +2546,7 @@ const serenityChat = (function(){
       chart.slots[en] = { facts, reading };
       const d = ids(en);
       d.card.style.display = '';
+      if(busy){ revealWhenDone = en; return; }   // an answer is still arriving
       d.msgs.innerHTML = ''; d.err.textContent = ''; d.live.textContent = '';
       for(const x of ['vedic','kp']) aiStatus(x, '');
       // fetch the other system's data silently, then auto-resume if signed in

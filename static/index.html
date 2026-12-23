@@ -1,0 +1,2676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+<meta http-equiv="Pragma" content="no-cache" />
+<meta http-equiv="Expires" content="0" />
+<title>Serenity KP — Krishnamurti Paddhati Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Spectral:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d1026;
+    --ink-2: #161a3a;
+    --panel: #1c2147;
+    --panel-2: #232a55;
+    --line: #313869;
+    --gold: #d8a657;
+    --gold-soft: #e8c98a;
+    --text: #e7e9f5;
+    --text-dim: #a8adcf;
+    --text-faint: #6f76a3;
+    --good: #6fcf97;
+    --bad: #e07a7a;
+    --partial: #e0b54a;
+    --display: "Cormorant Garamond", Georgia, serif;
+    --body: "Spectral", Georgia, serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--body);
+    background:
+      radial-gradient(ellipse 80% 50% at 50% -10%, #2a2f63 0%, transparent 60%),
+      radial-gradient(circle at 85% 15%, rgba(216,166,87,0.08) 0%, transparent 40%),
+      var(--ink);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* starfield */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,0.5), transparent),
+      radial-gradient(1px 1px at 60% 70%, rgba(255,255,255,0.35), transparent),
+      radial-gradient(1px 1px at 80% 20%, rgba(255,255,255,0.4), transparent),
+      radial-gradient(1px 1px at 35% 85%, rgba(255,255,255,0.3), transparent),
+      radial-gradient(1px 1px at 90% 60%, rgba(255,255,255,0.3), transparent),
+      radial-gradient(1.5px 1.5px at 10% 60%, rgba(232,201,138,0.4), transparent);
+    background-size: 100% 100%;
+    opacity: 0.6;
+  }
+  .wrap { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 0 20px 80px; }
+
+  header { text-align: center; padding: 64px 0 36px; }
+  .mark {
+    font-family: var(--display); font-size: 13px; letter-spacing: 0.42em;
+    text-transform: uppercase; color: var(--gold); margin-bottom: 14px;
+  }
+  h1 {
+    font-family: var(--display); font-weight: 600; font-size: clamp(38px, 7vw, 64px);
+    line-height: 1.02; letter-spacing: -0.01em;
+  }
+  h1 .em { font-style: italic; color: var(--gold-soft); }
+  .sub { color: var(--text-dim); font-size: 16px; margin-top: 16px; max-width: 540px;
+         margin-left: auto; margin-right: auto; font-weight: 300; }
+
+  .card {
+    background: linear-gradient(180deg, var(--panel) 0%, var(--ink-2) 100%);
+    border: 1px solid var(--line); border-radius: 16px;
+    padding: 28px; margin-bottom: 22px;
+    box-shadow: 0 20px 50px -30px rgba(0,0,0,0.8);
+  }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 16px; }
+  label { display: block; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
+          color: var(--text-faint); margin-bottom: 7px; }
+  input, select {
+    width: 100%; background: var(--ink); border: 1px solid var(--line);
+    border-radius: 9px; color: var(--text); padding: 12px 13px;
+    font-family: var(--body); font-size: 15px; transition: border-color .2s, box-shadow .2s;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(216,166,87,0.15); }
+  .full { grid-column: 1 / -1; }
+  .hint { font-size: 12.5px; color: var(--text-faint); margin-top: 6px; font-weight: 300; }
+
+  button.cast {
+    margin-top: 22px; width: 100%; cursor: pointer;
+    font-family: var(--display); font-size: 19px; letter-spacing: 0.04em;
+    background: linear-gradient(180deg, var(--gold-soft), var(--gold));
+    color: #2a1d05; border: none; border-radius: 11px; padding: 16px;
+    font-weight: 600; transition: transform .15s, filter .15s;
+  }
+  button.cast:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  button.cast:active { transform: translateY(0); }
+  button.cast:disabled { opacity: .6; cursor: wait; }
+
+  .results { display: none; }
+  .results.show { display: block; animation: rise .5s ease both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(16px);} to {opacity:1; transform:none;} }
+
+  .sec-title { font-family: var(--display); font-size: 28px; font-weight: 600;
+    margin: 6px 0 4px; }
+  .sec-title .num { color: var(--gold); font-style: italic; margin-right: 10px; }
+  .sec-note { color: var(--text-dim); font-size: 14px; margin-bottom: 18px; font-weight: 300; }
+
+  .meta-row { display: flex; flex-wrap: wrap; gap: 10px 26px; color: var(--text-dim);
+    font-size: 14.5px; margin-bottom: 6px; }
+  .meta-row b { color: var(--gold-soft); font-weight: 500; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+       color: var(--text-faint); padding: 9px 10px; border-bottom: 1px solid var(--line); font-weight: 600; }
+  td { padding: 9px 10px; border-bottom: 1px solid rgba(49,56,105,0.5); color: var(--text); }
+  tr:hover td { background: rgba(216,166,87,0.04); }
+  .tnum { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .retro { color: var(--bad); font-weight: 600; }
+  .tablewrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+  .event { border: 1px solid var(--line); border-radius: 12px; padding: 18px 18px 14px;
+           margin-bottom: 14px; background: rgba(13,16,38,0.4); }
+  .event-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .event-name { font-family: var(--display); font-size: 21px; font-weight: 600; }
+  .badge { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 11px;
+           border-radius: 20px; font-weight: 600; }
+  .badge.strong { background: rgba(111,207,151,0.16); color: var(--good); border:1px solid rgba(111,207,151,0.35);}
+  .badge.partial { background: rgba(224,181,74,0.16); color: var(--partial); border:1px solid rgba(224,181,74,0.35);}
+  .badge.denied { background: rgba(224,122,122,0.13); color: var(--bad); border:1px solid rgba(224,122,122,0.3);}
+  .badges { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .gate { font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 9px; border-radius: 16px; font-weight: 600; }
+  .gate-ok { background: rgba(111,207,151,0.12); color: var(--good); border: 1px solid rgba(111,207,151,0.3); }
+  .gate-no { background: rgba(224,122,122,0.12); color: var(--bad); border: 1px solid rgba(224,122,122,0.3); }
+  .gate-neutral { background: rgba(168,173,207,0.1); color: var(--text-dim); border: 1px solid var(--line); }
+  .triggers { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(49,56,105,0.5); font-size: 12.5px; color: var(--text-dim); }
+  .trig-label { color: var(--text-faint); margin-right: 6px; }
+  .trig { display: inline-block; padding: 4px 9px; border-radius: 6px; margin: 3px 3px 3px 0; font-variant-numeric: tabular-nums; background: rgba(216,166,87,0.08); color: var(--gold-soft); border: 1px solid rgba(216,166,87,0.2); line-height: 1.35; }
+  .trig.strong { background: rgba(216,166,87,0.18); color: var(--gold); font-weight: 600; }
+  .trig .arrow { opacity: .55; margin: 0 4px; }
+  .trig-hrs { color: var(--text-faint); font-weight: 400; margin-left: 6px; font-size: 11.5px; }
+  .trig-partial { color: var(--text-faint); margin-left: 3px; }
+  .trig-note { margin-top: 7px; color: var(--text-faint); font-size: 11.5px; line-height: 1.5; }
+  .trigwrap { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(49,56,105,0.5); }
+  .trig-intro { color: var(--text-faint); font-size: 12px; line-height: 1.6; margin: 10px 0 4px; }
+  .trig-group { margin-top: 12px; }
+  .trig-group-head { color: var(--text-dim); font-size: 12px; margin-bottom: 5px; font-variant-numeric: tabular-nums; }
+  .trig-more { color: var(--text-faint); font-size: 11.5px; }
+  @media (max-width: 600px) { .trig { display: block; margin: 4px 0; } }
+
+  /* South Indian rasi chart + side list (Section I, both pages) */
+  .si-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 22px; align-items: start; }
+  /* Square by default, but a row grows rather than clipping a crowded sign.
+     Rows are at least one column wide (25cqw of the chart's own width). */
+  .si-gridbox { container-type: inline-size; width: 100%; }
+  .si-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+             grid-template-rows: repeat(4, minmax(80px, auto));
+             grid-template-rows: repeat(4, minmax(25cqw, auto));
+             width: 100%; border: 1px solid var(--line); background: var(--ink-2); }
+  .si-box { border: 1px solid var(--line); padding: 6px 7px; display: flex; flex-direction: column;
+            gap: 3px; min-width: 0; }
+  .si-box.lagna { background: rgba(216,166,87,0.09); box-shadow: inset 0 0 0 1px rgba(216,166,87,0.55); }
+  .si-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
+  .si-sign { color: var(--text-faint); font-size: 11px; letter-spacing: .03em; white-space: nowrap; }
+  .si-house { color: var(--gold); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .si-lag { color: var(--gold); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .si-pl { color: var(--text); font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
+  .si-centre { grid-column: 2 / 4; grid-row: 2 / 4; display: flex; flex-direction: column;
+               align-items: center; justify-content: center; text-align: center; gap: 4px; padding: 10px; }
+  .si-centre .t { font-family: var(--display); font-size: 22px; color: var(--gold-soft); }
+  .si-centre .s { color: var(--text-dim); font-size: 12.5px; }
+  .si-side table { width: 100%; }
+  .si-note { color: var(--text-faint); font-size: 12px; line-height: 1.6; margin-top: 12px; }
+  @media (max-width: 820px) { .si-wrap { grid-template-columns: 1fr; } }
+
+  /* PDF report download (Section I, both pages) */
+  .pdf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+             margin-top: 22px; padding-top: 16px; border-top: 1px solid rgba(49,56,105,0.5); }
+  .pdf-btn { min-height: 44px; padding: 10px 20px; border-radius: 10px; cursor: pointer;
+             background: transparent; color: var(--gold-soft); border: 1px solid rgba(216,166,87,0.55);
+             font-family: var(--display); font-size: 17px; letter-spacing: .03em; transition: background .2s; }
+  .pdf-btn:hover { background: rgba(216,166,87,0.10); }
+  .pdf-btn:disabled { opacity: .6; cursor: wait; }
+  .pdf-hint { color: var(--text-faint); font-size: 12.5px; line-height: 1.5; }
+  .pdf-hint.err { color: var(--bad); }
+
+  /* Members-only dialog (word packs) */
+  .mg-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center;
+                justify-content: center; padding: 16px; background: rgba(8,10,28,0.72);
+                backdrop-filter: blur(3px); }
+  .mg-overlay[hidden] { display: none; }
+  .mg-dialog { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line);
+               border-radius: 16px; padding: 26px 24px 22px; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+  .mg-kicker { color: var(--gold); font-size: 11px; letter-spacing: .32em; text-transform: uppercase; }
+  .mg-title { font-family: var(--display); font-size: 25px; line-height: 1.2; color: var(--text); margin: 8px 0 10px; }
+  .mg-text { color: var(--text-dim); font-size: 14px; line-height: 1.6; margin-bottom: 16px; }
+  .mg-dialog input { width: 100%; min-height: 46px; padding: 10px 14px; border-radius: 10px;
+                     background: var(--ink-2); color: var(--text); border: 1px solid var(--line);
+                     font-family: var(--body); font-size: 16px; letter-spacing: .04em; }
+  .mg-dialog input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(216,166,87,.18); }
+  .mg-err { min-height: 20px; color: var(--bad); font-size: 13px; margin-top: 8px; }
+  .mg-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+  .mg-actions button { min-height: 44px; padding: 10px 20px; border-radius: 10px; cursor: pointer;
+                       font-family: var(--body); font-size: 15px; }
+  .mg-cancel { background: transparent; color: var(--text-dim); border: 1px solid var(--line); }
+  .mg-ok { background: var(--gold); color: var(--ink); border: 1px solid var(--gold); font-weight: 600; }
+  .mg-ok:disabled { opacity: .6; cursor: wait; }
+  @media (max-width: 480px) {
+    .si-box { padding: 4px 4px; }
+    .si-pl { font-size: 11px; } .si-sign { font-size: 9.5px; } .si-house { font-size: 11.5px; } .si-lag { font-size: 9.5px; }
+    .si-centre .t { font-size: 18px; } .si-centre .s { font-size: 11px; }
+  }
+  .event-csl { color: var(--text-dim); font-size: 13.5px; margin: 6px 0 12px; font-weight: 300; }
+  .event-csl b { color: var(--gold-soft); }
+  .win { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center;
+         padding: 8px 0; border-top: 1px solid rgba(49,56,105,0.5); font-size: 13.5px; }
+  .win .dates { color: var(--gold-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .win .lords { color: var(--text-dim); font-size: 12.5px; }
+  .win .score { font-size: 12px; color: var(--text-faint); white-space: nowrap; }
+
+  .narrative { white-space: pre-wrap; font-size: 15px; line-height: 1.75; color: var(--text);
+    font-weight: 300; }
+  .narrative-src { font-size: 12px; color: var(--text-faint); margin-top: 14px; font-style: italic; }
+  .skel-status { font-size: 13px; color: var(--gold-soft); margin-bottom: 4px; letter-spacing: .01em; }
+  .skel-line { height: 13px; border-radius: 6px; margin: 9px 0;
+    background: linear-gradient(90deg, rgba(255,255,255,0.045) 25%, rgba(255,255,255,0.12) 37%, rgba(255,255,255,0.045) 63%);
+    background-size: 400% 100%; animation: shimmer 1.5s ease-in-out infinite; }
+  @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+
+  /* ---- Discuss-your-chart panel ---- */
+  .chat-sub { font-size: 13px; color: var(--text-faint); margin: 2px 0 14px; }
+  .chat-consent { display: flex; gap: 9px; align-items: flex-start; margin: 12px 0 4px;
+    font-size: 12.5px; color: var(--text-dim); line-height: 1.55; font-weight: 300; }
+  .chat-consent input { width: 17px; height: 17px; min-width: 17px; margin-top: 2px;
+    padding: 0; accent-color: var(--gold); cursor: pointer; }
+  .chat-consent label { cursor: pointer; display: inline; font-size: 12.5px;
+    letter-spacing: normal; text-transform: none; color: var(--text-dim); }
+  .chat-consent a { color: var(--gold-soft); }
+  .chat-notice { font-size: 12px; color: var(--text-faint); font-weight: 300;
+    line-height: 1.6; margin: 8px 0 2px; }
+  .chat-notice a { color: var(--gold-soft); text-decoration: underline; }
+  .reading-disclaimer { font-size: 12px; color: var(--text-faint); font-weight: 300;
+    line-height: 1.6; margin: 0 0 14px; padding: 10px 12px; border-radius: 8px;
+    border: 1px solid var(--line); background: rgba(255,255,255,0.02); }
+  .chat-auth-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+  .chat-auth-row input { flex: 1 1 220px; min-height: 44px; padding: 10px 14px;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 10px; color: var(--text); font-size: 15px; }
+  .chat-auth-row input:focus { outline: none; border-color: var(--gold-soft); }
+  .chat-btn { min-height: 44px; padding: 10px 22px; border: 1px solid var(--gold-soft);
+    background: transparent; color: var(--gold-soft); border-radius: 10px;
+    font-size: 14px; letter-spacing: .04em; cursor: pointer; }
+  .chat-btn:disabled { opacity: .45; cursor: default; }
+  .chat-note { font-size: 13px; color: var(--text-faint); margin-top: 8px; }
+  .chat-err { font-size: 13px; color: #e08585; margin-top: 8px; min-height: 1em; }
+  .chat-head { display: flex; justify-content: space-between; align-items: baseline;
+    gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chat-id { font-size: 13px; color: var(--text-faint); }
+  .chat-balance { font-size: 13px; color: var(--gold-soft); }
+  .chat-linkrow { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 10px; }
+  .chat-link { font-size: 12.5px; color: var(--text-faint); text-decoration: underline;
+    cursor: pointer; background: none; border: none; padding: 6px 0; }
+  .chat-msgs { display: flex; flex-direction: column; gap: 12px; margin: 14px 0;
+    max-height: 460px; overflow-y: auto; padding-right: 4px; }
+  .chat-msg { max-width: 88%; padding: 11px 15px; border-radius: 14px;
+    font-size: 14.5px; line-height: 1.65; white-space: pre-wrap;
+    overflow-wrap: break-word; font-weight: 300; }
+  .chat-msg.user { align-self: flex-end; background: rgba(212,181,116,0.13);
+    border: 1px solid rgba(212,181,116,0.25); border-bottom-right-radius: 5px; }
+  .chat-msg.bot { align-self: flex-start; background: rgba(255,255,255,0.045);
+    border: 1px solid rgba(255,255,255,0.09); border-bottom-left-radius: 5px; }
+  .chat-msg.streaming::after { content: "▋"; opacity: .6; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .chat-shortnote { font-size: 12px; color: var(--text-faint); font-style: italic; }
+  .chat-composer { display: flex; gap: 10px; align-items: flex-end; }
+  .chat-composer textarea { flex: 1; min-height: 48px; max-height: 140px; resize: vertical;
+    padding: 12px 14px; background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.14); border-radius: 10px;
+    color: var(--text); font-size: 15px; line-height: 1.5; font-family: inherit; }
+  .chat-composer textarea:focus { outline: none; border-color: var(--gold-soft); }
+  .chat-live { font-size: 12px; color: var(--text-faint); margin-top: 6px; min-height: 1em; }
+  .chat-hist { margin-top: 12px; }
+  .chat-hist-item { padding: 11px 14px; border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 10px; margin: 8px 0; cursor: pointer; }
+  .chat-hist-item:hover { border-color: var(--gold-soft); }
+  .chat-hist-title { font-size: 13.5px; color: var(--text); }
+  .chat-hist-meta { font-size: 12px; color: var(--text-faint); margin-top: 3px; }
+  .chat-hist-empty { font-size: 13px; color: var(--text-faint); padding: 6px 0; }
+  .chat-packs { margin-top: 14px; }
+  .chat-packs-head { font-size: 13px; color: var(--text-faint); margin-bottom: 8px; }
+  .chat-pack-btn { display: flex; justify-content: space-between; align-items: center;
+    width: 100%; min-height: 52px; padding: 12px 16px; margin: 8px 0;
+    background: rgba(212,181,116,0.07); border: 1px solid var(--gold-soft);
+    border-radius: 10px; color: var(--text); font-size: 14.5px; cursor: pointer;
+    font-family: inherit; }
+  .chat-pack-btn:hover { background: rgba(212,181,116,0.14); }
+  .chat-pack-btn:disabled { opacity: .5; cursor: default; }
+  .chat-pack-price { color: var(--gold-soft); font-size: 15px; white-space: nowrap;
+    margin-left: 12px; }
+  .chat-billing { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 12px; }
+  .chat-billing-note { font-size: 11.5px; color: var(--text-faint); font-weight: 300; }
+  .chat-toggle-row { display: flex; gap: 8px; }
+  .chat-toggle { flex: 1; min-height: 44px; padding: 10px 12px; background: var(--ink);
+    border: 1px solid var(--line); border-radius: 9px; color: var(--text-dim);
+    font-size: 14px; cursor: pointer; font-family: inherit; }
+  .chat-toggle.on { border-color: var(--gold-soft); color: var(--gold-soft);
+    background: rgba(212,181,116,0.08); }
+  .chat-gstin-link { background: none; border: none; padding: 2px 0; text-align: left;
+    color: var(--text-faint); font-size: 12.5px; text-decoration: underline;
+    cursor: pointer; font-family: inherit; }
+  .chat-gstin-link:hover { color: var(--gold-soft); }
+  a.chat-hist-item { display: block; text-decoration: none; color: inherit; }
+  .chat-inv-num { color: var(--gold-soft); }
+  .chat-live a { color: var(--gold-soft); text-decoration: underline; }
+  /* Payment-related text must stand out from ordinary status lines */
+  #vChatBuy, #kChatBuy { color: var(--gold-soft); }
+  .chat-live.pay { color: var(--gold-soft); font-size: 13.5px; font-weight: 600;
+    letter-spacing: .01em; }
+  .aih { margin-top: 18px; border: 1px solid var(--line); border-radius: 12px;
+         background: rgba(212,181,116,0.05); }
+  .aih summary { min-height: 48px; padding: 13px 16px; cursor: pointer; list-style: none;
+                 display: flex; justify-content: flex-start; align-items: center; gap: 12px;
+                 font-family: var(--display); font-size: 20px; line-height: 1.25; color: var(--text);
+                 letter-spacing: normal; }
+  .aih summary::-webkit-details-marker { display: none; }
+  .aih summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 12px; }
+  .aih-body { padding: 0 16px 16px; font-size: 14px; line-height: 1.6; color: var(--text-dim); }
+  .aih-body p { margin: 0 0 12px; }
+  .aih-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 8px; }
+  .aih-row button { flex: 1 1 200px; }
+  .aih-status { font-size: 13px; color: var(--gold-soft); min-height: 1.4em; margin: 0 0 8px; }
+  .aih-status.err { color: var(--bad); }
+  .aih-body ol { margin: 0 0 12px; padding-left: 22px; }
+  .aih-body li { margin: 0 0 8px; }
+  .aih-body a { color: var(--gold-soft); text-decoration: underline; display: inline-block; padding: 4px 0; }
+  .aih-first { display: block; margin-top: 6px; padding: 10px 12px; border-radius: 8px;
+               background: rgba(255,255,255,0.045); color: var(--text); user-select: all;
+               -webkit-user-select: all; }
+  .aih-small { font-size: 12.5px; color: var(--text-faint); }
+  .aih-body textarea { width: 100%; height: 130px; margin-top: 8px; padding: 10px; border-radius: 8px;
+                       background: var(--ink); color: var(--text); border: 1px solid var(--line);
+                       font-size: 16px; }
+  .chat-err.pay { color: #f2a65e; font-size: 13.5px; font-weight: 600; }
+  .site-footer { text-align: center; padding: 36px 16px 28px; font-size: 12.5px;
+    color: var(--text-faint); }
+  .site-footer a { color: var(--text-faint); text-decoration: underline; }
+  .site-footer a:hover { color: var(--gold-soft); }
+  .site-footer-sub { margin-top: 8px; font-size: 12px; }
+  /* Seller identity block. The Consumer Protection (E-Commerce) Rules require
+     the legal name, principal geographic address and contact details -- phone
+     as well as email -- to be displayed. Razorpay's activation review looks
+     for the same. */
+  .site-seller { line-height: 1.75; margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid var(--line); }
+  .site-seller b { color: var(--text-dim); }
+
+  details { margin-top: 8px; }
+  summary { cursor: pointer; color: var(--gold); font-size: 13px; letter-spacing: 0.06em;
+    list-style: none; padding: 6px 0; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "+ "; }
+  details[open] summary::before { content: "– "; }
+
+  .disclaimer { text-align: center; color: var(--text-faint); font-size: 12.5px;
+    margin-top: 30px; font-weight: 300; max-width: 620px; margin-left:auto; margin-right:auto; }
+  .err { color: var(--bad); font-size: 14px; margin-top: 14px; min-height: 18px; }
+  .ac-wrap { position: relative; }
+  .ac-list { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 50;
+    background: var(--ink-2); border: 1px solid var(--line); border-radius: 10px;
+    overflow: hidden; max-height: 280px; overflow-y: auto; display: none;
+    box-shadow: 0 24px 50px -24px rgba(0,0,0,0.85); }
+  .ac-list.show { display: block; }
+  .ac-item { padding: 11px 14px; cursor: pointer; font-size: 14.5px; color: var(--text);
+    border-bottom: 1px solid rgba(49,56,105,0.5); transition: background .12s; }
+  .ac-item:last-child { border-bottom: none; }
+  .ac-item:hover, .ac-item.active { background: rgba(216,166,87,0.12); color: var(--gold-soft); }
+  .ac-item .ac-sub { display: block; font-size: 12px; color: var(--text-faint); margin-top: 1px; }
+  .ac-empty { padding: 11px 14px; font-size: 13px; color: var(--text-faint); }
+  .modebar { display: flex; gap: 8px; justify-content: center; margin-bottom: 20px; }
+  .modebtn { font-family: var(--body); font-size: 14px; letter-spacing: 0.05em; cursor: pointer;
+    background: var(--panel); color: var(--text-dim); border: 1px solid var(--line);
+    border-radius: 24px; padding: 9px 22px; transition: all .2s; }
+  .modebtn.active { background: linear-gradient(180deg, var(--gold-soft), var(--gold));
+    color: #2a1d05; border-color: var(--gold); font-weight: 600; }
+  .modebtn:hover:not(.active) { border-color: var(--gold); color: var(--gold-soft); }
+  .verdict { font-family: var(--display); font-size: 22px; font-weight: 600; margin: 18px 0 10px;
+    padding: 16px 18px; border-radius: 12px; line-height: 1.35; }
+  .verdict.yes { background: rgba(111,207,151,0.1); border: 1px solid rgba(111,207,151,0.3); color: var(--good); }
+  .verdict.no { background: rgba(224,122,122,0.1); border: 1px solid rgba(224,122,122,0.3); color: var(--bad); }
+  .verdict.maybe { background: rgba(224,181,74,0.1); border: 1px solid rgba(224,181,74,0.3); color: var(--partial); }
+  .rp-line { color: var(--text-dim); font-size: 14px; margin: 8px 0; }
+  .rp-line b { color: var(--gold-soft); }
+  .spinner { display:inline-block; width:16px;height:16px;border:2px solid rgba(42,29,5,.3);
+    border-top-color:#2a1d05;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-3px;margin-right:8px;}
+  @keyframes spin { to { transform: rotate(360deg);} }
+  /* full dasha table */
+  .vd-scroll { max-height: 520px; overflow-y: auto; }
+  tr.vd-mahatop td { border-top: 2px solid var(--line); }
+  tr.vd-now td { background: rgba(216,166,87,0.13); }
+  tr.vd-now:hover td { background: rgba(216,166,87,0.18); }
+  .vd-nowtag { font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase;
+    background: var(--gold); color: #2a1d05; padding: 1px 6px; border-radius: 10px;
+    margin-left: 6px; font-weight: 700; }
+  .av-takeaway { font-size: 14px; line-height: 1.7; color: var(--text);
+    background: rgba(216,166,87,0.06); border: 1px solid rgba(216,166,87,0.18);
+    border-radius: 10px; padding: 12px 14px; margin-bottom: 18px; }
+  .av-bars { display: flex; flex-direction: column; gap: 9px; }
+  .av-row { display: grid; grid-template-columns: minmax(150px, 1.4fr) 3fr auto;
+    gap: 12px; align-items: center; }
+  .av-label { font-size: 12.5px; line-height: 1.3; color: var(--text-dim); }
+  .av-label b { color: var(--text); font-size: 13px; }
+  .av-sign { color: var(--gold-soft); }
+  .av-area { display: block; font-size: 11px; color: var(--text-faint); }
+  .av-track { position: relative; height: 14px; border-radius: 7px;
+    background: rgba(255,255,255,0.05); overflow: hidden; }
+  /* average marker at 28 of 56 = 50% */
+  .av-track::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px;
+    border-left: 1px dotted rgba(255,255,255,0.32); }
+  .av-fill { height: 100%; border-radius: 7px; }
+  .av-fill.strong  { background: linear-gradient(90deg, rgba(111,207,151,0.5), var(--good)); }
+  .av-fill.average { background: linear-gradient(90deg, rgba(224,181,74,0.4), var(--partial)); }
+  .av-fill.weak    { background: linear-gradient(90deg, rgba(224,122,122,0.4), var(--bad)); }
+  .av-val { font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums;
+    white-space: nowrap; min-width: 86px; text-align: right; }
+  .av-tier { font-size: 10px; text-transform: uppercase; letter-spacing: .04em;
+    padding: 1px 6px; border-radius: 6px; margin-left: 5px; }
+  .av-tier.strong { color: var(--good); background: rgba(111,207,151,0.12); }
+  .av-tier.average { color: var(--partial); background: rgba(224,181,74,0.12); }
+  .av-tier.weak { color: var(--bad); background: rgba(224,122,122,0.12); }
+  .av-block { margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.07); }
+  .av-block-head { font-size: 12px; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--gold); margin-bottom: 10px; }
+  .av-tr-line { font-size: 13.5px; line-height: 1.6; color: var(--text); margin: 7px 0; }
+  .av-tr-line .pl { color: var(--gold-soft); font-weight: 600; }
+  .av-tr-line .pace { color: var(--text-faint); font-size: 12px; }
+  .tone-favourable { color: var(--good); font-weight: 600; }
+  .tone-mixed { color: var(--partial); font-weight: 600; }
+  .tone-difficult { color: var(--bad); font-weight: 600; }
+  #vAvGrid td.tnum, #vAvGrid th { text-align: center; font-size: 12px; padding: 5px 6px; }
+  #vAvGrid tr.av-sav-row td { border-top: 1px solid rgba(216,166,87,0.3); color: var(--gold-soft); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="mark">Krishnamurti Paddhati</div>
+    <h1>Serenity <span class="em">KP</span></h1>
+    <p class="sub">A precise stellar reading of the chart — cuspal sub lords, significators, and the Vimshottari timing of life's defining events.</p>
+  </header>
+
+  <div class="modebar">
+    <button class="modebtn active" id="modeVedic" onclick="setMode('vedic')">Vedic</button>
+    <button class="modebtn" id="modeNatal" onclick="setMode('natal')">KP</button>
+    <button class="modebtn" id="modeHorary" onclick="setMode('horary')">Horary (1–249)</button>
+  </div>
+
+  <div class="card" id="vedicCard">
+    <div class="form-grid">
+      <div>
+        <label>Date of birth</label>
+        <input type="date" id="vdob" />
+      </div>
+      <div>
+        <label>Time of birth</label>
+        <input type="time" id="vtob" step="60" />
+        <div class="hint">Exact time sharpens the houses and dasha.</div>
+      </div>
+      <div>
+        <label>Gender</label>
+        <select id="vgender">
+          <option value="">Prefer not to say</option>
+          <option value="female">Female</option>
+          <option value="male">Male</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="full">
+        <label>Place of birth</label>
+        <div class="ac-wrap">
+          <input type="text" id="vplace" autocomplete="off" placeholder="Start typing a city, town, or village…" />
+          <div class="ac-list" id="vplaceAC"></div>
+        </div>
+        <div class="hint">Pick from the suggestions. Coordinates fill in automatically; the boxes below are optional.</div>
+      </div>
+      <div>
+        <label>Latitude</label>
+        <input type="number" id="vlat" step="0.0001" placeholder="optional" />
+      </div>
+      <div>
+        <label>Longitude</label>
+        <input type="number" id="vlon" step="0.0001" placeholder="optional" />
+      </div>
+      <div>
+        <label>UTC offset (hrs)</label>
+        <input type="number" id="vtz" step="0.25" placeholder="e.g. 5.5" />
+        <div class="hint">Leave blank to auto-detect.</div>
+      </div>
+    </div>
+    <button class="cast" id="vcastBtn">Reveal the Chart</button>
+    <div class="err" id="verr"></div>
+  </div>
+
+  <div class="card" id="natalCard" style="display:none">
+    <div class="form-grid">
+      <div>
+        <label>Date of birth</label>
+        <input type="date" id="dob" />
+      </div>
+      <div>
+        <label>Time of birth</label>
+        <input type="time" id="tob" step="60" />
+        <div class="hint">Use exact time; minutes matter in KP.</div>
+      </div>
+      <div>
+        <label>Gender</label>
+        <select id="gender">
+          <option value="">Prefer not to say</option>
+          <option value="female">Female</option>
+          <option value="male">Male</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="full">
+        <label>Place of birth</label>
+        <div class="ac-wrap">
+          <input type="text" id="place" autocomplete="off" placeholder="Start typing a city, town, or village…" />
+          <div class="ac-list" id="placeAC"></div>
+        </div>
+        <div class="hint">Pick from the suggestions. Coordinates fill in automatically; the boxes below are optional.</div>
+      </div>
+      <div>
+        <label>Latitude</label>
+        <input type="number" id="lat" step="0.0001" placeholder="optional" />
+      </div>
+      <div>
+        <label>Longitude</label>
+        <input type="number" id="lon" step="0.0001" placeholder="optional" />
+      </div>
+      <div>
+        <label>UTC offset (hrs)</label>
+        <input type="number" id="tz" step="0.25" placeholder="e.g. 5.5" />
+        <div class="hint">Leave blank to auto-detect.</div>
+      </div>
+    </div>
+    <button class="cast" id="castBtn">Cast the Chart</button>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="card" id="horaryCard" style="display:none">
+    <p class="sec-note" style="margin-bottom:18px">KP horary needs no birth data. Concentrate on your question, pick a number between 1 and 249, and the chart is cast for this moment and place.</p>
+    <div class="form-grid">
+      <div>
+        <label>Number (1–249)</label>
+        <input type="number" id="hnum" min="1" max="249" placeholder="e.g. 45" />
+      </div>
+      <div>
+        <label>Question about</label>
+        <select id="hevent"></select>
+      </div>
+      <div class="full">
+        <label>Place (where you are now)</label>
+        <div class="ac-wrap">
+          <input type="text" id="hplace" autocomplete="off" placeholder="Start typing your city…" />
+          <div class="ac-list" id="hplaceAC"></div>
+        </div>
+      </div>
+      <div>
+        <label>Latitude</label>
+        <input type="number" id="hlat" step="0.0001" placeholder="optional" />
+      </div>
+      <div>
+        <label>Longitude</label>
+        <input type="number" id="hlon" step="0.0001" placeholder="optional" />
+      </div>
+      <div>
+        <label>UTC offset (hrs)</label>
+        <input type="number" id="htz" step="0.25" placeholder="e.g. 5.5" />
+      </div>
+    </div>
+    <button class="cast" id="horaryBtn">Judge the Question</button>
+    <div class="err" id="herr"></div>
+    <div id="horaryResult"></div>
+  </div>
+
+  <div class="results" id="vresults">
+    <div class="card">
+      <div class="sec-title"><span class="num">I</span>The Chart</div>
+      <div class="meta-row" id="vBirthMeta"></div>
+      <div class="meta-row" id="vCoreMeta"></div>
+      <div class="meta-row" id="vFuncMeta"></div>
+      <div id="vSiChart"></div>
+      <div class="pdf-row">
+        <button class="pdf-btn" type="button" id="vPdfBtn">Download PDF report</button>
+        <span class="pdf-hint" id="vPdfHint"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span class="num">II</span>Planetary Positions</div>
+      <div class="sec-note">Where each planet sits in the sidereal zodiac (Lahiri), the star it occupies, and the house it falls in. Houses here are <b>whole sign</b> — the whole of the rising sign is the 1st house, the next sign the 2nd, and so on. <span class="retro">℞</span> marks a planet moving backwards as seen from Earth.</div>
+      <div class="tablewrap"><table id="vPositionTable"></table></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span class="num">III</span>Planetary Condition</div>
+      <div class="sec-note">Each planet weighed as a whole: its sign, house, dignity, functional role for this ascendant, overall condition, and a composite strength (dignity, Navamsa/vargottama, directional Dig Bala, avastha, motion and aspects).</div>
+      <div class="tablewrap"><table id="vPlanetTable"></table></div>
+      <details><summary>Detailed condition of each planet</summary><div style="margin-top:10px" id="vPlanetDetail"></div></details>
+    </div>
+
+    <div class="card" id="vAshtakavargaCard">
+      <div class="sec-title"><span class="num">IV</span>Ashtakavarga — strength of each life area</div>
+      <div class="sec-note">A classical points system (0–8 from each of eight sources) scoring how much support each area of life carries. About 28 points per house is average — more means matters there tend to flow more easily; fewer means the area rewards conscious, deliberate effort. The dotted line marks the average.</div>
+      <div id="vAvTakeaway" class="av-takeaway"></div>
+      <div id="vAvBars" class="av-bars"></div>
+      <div class="av-block">
+        <div class="av-block-head">What the slow planets are doing here now</div>
+        <div id="vAvTransit"></div>
+      </div>
+      <details><summary>Full bindu grid — each planet's points by house</summary>
+        <div class="sec-note" style="margin:8px 0">Each cell is that planet's own bindus (0–8) in the sign occupying that house; the SAV row is their sum — the bars above. Higher is stronger.</div>
+        <div class="tablewrap"><table id="vAvGrid"></table></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span class="num">V</span>Timing — Dasha &amp; Transits</div>
+      <div class="sec-note">The running Vimshottari period and what it activates, with the current transits that trigger within it. Read as tendencies and emphases, never as fixed events.</div>
+      <div class="event" id="vCurrentPeriod"></div>
+      <div class="sec-note" style="margin:16px 0 4px">Complete Mahadasha &amp; Antardasha sequence — house significations and tendency for every period of the 120-year cycle</div>
+      <div class="tablewrap vd-scroll"><table id="vTimelineTable"></table></div>
+      <div class="sec-note" style="margin:18px 0 4px">Current transits (Gochara)</div>
+      <div id="vTransits"></div>
+    </div>
+
+    <div class="card" id="vYogasCard">
+      <div class="sec-title"><span class="num">VI</span>Yogas</div>
+      <div class="sec-note">Significant planetary combinations present, each shown with the rule by which it forms.</div>
+      <div id="vYogasBox"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span class="num">VII</span>Navamsa (D9)</div>
+      <div class="sec-note">The divisional chart of spouse, dharma, and inner strength. D9 lagna: <b id="vNavamsaLagna"></b>.</div>
+      <details><summary>Navamsa placements</summary>
+        <div class="tablewrap" style="margin-top:10px"><table id="vNavamsaTable"></table></div>
+      </details>
+    </div>
+
+    <div class="card" id="vNarrativeCard">
+      <div class="sec-title"><span class="num">VIII</span>Reading</div>
+      <div class="sec-note">A personalised reading in plain language, written from everything computed above. It is generated only when you ask for it.</div>
+      <div id="vReadingGate">
+        <button class="cast" id="vReadingBtn">Generate my reading</button>
+      </div>
+      <div id="vReadingSkeleton" style="display:none">
+        <div class="skel-status">Writing your reading from the chart… this takes a little time, usually under a minute.</div>
+        <div class="skel-line" style="width:38%;height:18px;margin:14px 0 16px"></div>
+        <div class="skel-line" style="width:96%"></div>
+        <div class="skel-line" style="width:93%"></div>
+        <div class="skel-line" style="width:88%"></div>
+        <div class="skel-line" style="width:72%;margin-bottom:20px"></div>
+        <div class="skel-line" style="width:34%;height:18px;margin:0 0 16px"></div>
+        <div class="skel-line" style="width:94%"></div>
+        <div class="skel-line" style="width:90%"></div>
+        <div class="skel-line" style="width:62%"></div>
+      </div>
+      <div class="reading-disclaimer">This reading is generated by an AI large language model from your birth details, following classical astrological method. It is offered for <b>entertainment and educational purposes only</b>. AI can be inaccurate or speculative, astrology is not a scientifically validated method of prediction, and nothing here is medical, legal, psychological or financial advice. Please do not make, delay or avoid any decision based on it.</div>
+      <div class="narrative" id="vNarrative" style="display:none"></div>
+      <div class="narrative-src" id="vNarrativeSrc" style="display:none"></div>
+    </div>
+
+    <div class="card" id="vChatCard" style="display:none">
+      <div class="sec-title"><span class="num">IX</span>Discuss Your Chart</div>
+      <div class="chat-sub">Ask anything about your chart and reading — career, relationships, timing, anything on your mind. Answers draw on both classical systems together: your Vedic chart for who you are, and your KP chart for the timing of things.</div>
+      <div id="vChatSignin">
+        <div class="chat-note">Sign in with your email to ask two questions here, free. No password, just a code sent to your inbox.</div>
+        <div class="chat-notice">What we store and why: your email address (to sign you in, to count your free questions and, if you ever buy words, to issue your invoice), the birth details you enter, and your discussions — so you can return to them later. Readings and questions are processed by our AI model provider, and payments by Razorpay; both are outside India. You can erase your discussions yourself at any time. Details in our <a href="/privacy">Privacy Policy</a>.</div>
+        <div class="chat-consent">
+          <input type="checkbox" id="vChatConsent">
+          <label for="vChatConsent">I am 18 or older, and I agree to the <a href="/terms" target="_blank">Terms of Service</a> and <a href="/privacy" target="_blank">Privacy Policy</a>, including the use of AI to generate readings.</label>
+        </div>
+        <div class="chat-auth-row" id="vChatEmailRow">
+          <input type="email" id="vChatEmail" placeholder="you@example.com" autocomplete="email">
+          <button class="chat-btn" id="vChatSendCode">Send code</button>
+        </div>
+        <div class="chat-auth-row" id="vChatCodeRow" style="display:none">
+          <input type="text" id="vChatCode" placeholder="6-digit code from your email" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+          <button class="chat-btn" id="vChatVerify">Verify</button>
+        </div>
+        <div class="chat-err" id="vChatAuthErr"></div>
+      </div>
+      <div id="vChatPanel" style="display:none">
+        <div class="chat-head">
+          <span class="chat-id" id="vChatWho"></span>
+          <span class="chat-balance" id="vChatBalance"></span>
+        </div>
+        <div class="chat-msgs" id="vChatMsgs"></div>
+        <div class="chat-composer">
+          <textarea id="vChatInput" placeholder="Ask about your chart…" maxlength="2000"></textarea>
+          <button class="chat-btn" id="vChatSend">Send</button>
+        </div>
+        <div class="chat-live" id="vChatLive"></div>
+        <div class="chat-err" id="vChatErr"></div>
+        <div class="chat-linkrow">
+          <a class="chat-link" id="vChatExport" href="#" download>Download chat (Word)</a>
+          <button class="chat-link" id="vChatBuy" style="display:none">Buy words</button>
+          <button class="chat-link" id="vChatHistory">Your discussions</button>
+          <button class="chat-link" id="vChatInvoices">Invoices</button>
+          <button class="chat-link" id="vChatErase">Erase my discussions</button>
+          <button class="chat-link" id="vChatFresh">Start a fresh discussion</button>
+          <button class="chat-link" id="vChatLogout">Sign out</button>
+        </div>
+        <div class="chat-packs" id="vChatPacks" style="display:none"></div>
+        <div class="chat-hist" id="vChatHistList" style="display:none"></div>
+        <div class="chat-hist" id="vChatInvList" style="display:none"></div>
+      </div>
+      <details class="aih" id="vAih"></details>
+    </div>
+
+    <p class="disclaimer">This Vedic reading weighs many factors together and is offered for reflection and informed effort. The timings indicate when matters are more or less supported; they are tendencies, not fixed outcomes, and do not replace your own judgment or professional advice.</p>
+  </div>
+
+  <div class="results" id="results">
+    <div class="card">
+      <div class="sec-title"><span class="num">I</span>The Chart</div>
+      <div class="meta-row" id="birthMeta"></div>
+      <div class="meta-row" id="coreMeta"></div>
+      <div class="meta-row" id="rpMeta"></div>
+      <div id="kpSiChart"></div>
+      <div class="pdf-row">
+        <button class="pdf-btn" type="button" id="kpPdfBtn">Download PDF report</button>
+        <span class="pdf-hint" id="kpPdfHint"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span class="num">II</span>Life Events &amp; Timing</div>
+      <div class="sec-note">KP judges each matter in two stages: whether it is <em>promised</em> (the cuspal sub lord of the primary house connects to the event's houses), then <em>when</em> it is most supported (periods where the running dasha lords jointly signify those houses).</div>
+      <div id="eventsBox"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span class="num">III</span>Planetary Positions</div>
+      <div class="tablewrap"><table id="planetTable"></table></div>
+      <details>
+        <summary>House cusps (Placidus)</summary>
+        <div class="tablewrap" style="margin-top:10px"><table id="cuspTable"></table></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span class="num">IV</span>Dasha Timeline</div>
+      <div class="sec-note">Vimshottari Mahadasha with Bhukti sub-periods. The active period shapes which promises ripen.</div>
+      <div class="tablewrap"><table id="dashaTable"></table></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span class="num">V</span>House Significators</div>
+      <div class="sec-note">A (strongest) to D (weakest): planets in the star of an occupant, the occupants, planets in the star of the owner, and the owner.</div>
+      <div class="tablewrap"><table id="sigTable"></table></div>
+    </div>
+
+    <div class="card" id="narrativeCard">
+      <div class="sec-title"><span class="num">VI</span>Reading</div>
+      <div class="sec-note">A reading in plain language, written from the full KP analysis above. It is generated only when you ask for it.</div>
+      <div id="readingGate">
+        <button class="cast" id="readingBtn">Generate my reading</button>
+      </div>
+      <div id="readingSkeleton" style="display:none">
+        <div class="skel-status">Writing your reading from the chart… this takes a little time, usually under a minute.</div>
+        <div class="skel-line" style="width:38%;height:18px;margin:14px 0 16px"></div>
+        <div class="skel-line" style="width:96%"></div>
+        <div class="skel-line" style="width:93%"></div>
+        <div class="skel-line" style="width:88%"></div>
+        <div class="skel-line" style="width:72%;margin-bottom:20px"></div>
+        <div class="skel-line" style="width:34%;height:18px;margin:0 0 16px"></div>
+        <div class="skel-line" style="width:94%"></div>
+        <div class="skel-line" style="width:90%"></div>
+        <div class="skel-line" style="width:62%"></div>
+      </div>
+      <div class="reading-disclaimer">This reading is generated by an AI large language model from your birth details, following classical astrological method. It is offered for <b>entertainment and educational purposes only</b>. AI can be inaccurate or speculative, astrology is not a scientifically validated method of prediction, and nothing here is medical, legal, psychological or financial advice. Please do not make, delay or avoid any decision based on it.</div>
+      <div class="narrative" id="narrative" style="display:none"></div>
+      <div class="narrative-src" id="narrativeSrc" style="display:none"></div>
+    </div>
+
+    <div class="card" id="kChatCard" style="display:none">
+      <div class="sec-title"><span class="num">VII</span>Discuss Your Chart</div>
+      <div class="chat-sub">Ask anything about your chart and reading — career, relationships, timing, anything on your mind. Answers draw on both classical systems together: your Vedic chart for who you are, and your KP chart for the timing of things.</div>
+      <div id="kChatSignin">
+        <div class="chat-note">Sign in with your email to ask two questions here, free. No password, just a code sent to your inbox.</div>
+        <div class="chat-notice">What we store and why: your email address (to sign you in, to count your free questions and, if you ever buy words, to issue your invoice), the birth details you enter, and your discussions — so you can return to them later. Readings and questions are processed by our AI model provider, and payments by Razorpay; both are outside India. You can erase your discussions yourself at any time. Details in our <a href="/privacy">Privacy Policy</a>.</div>
+        <div class="chat-consent">
+          <input type="checkbox" id="kChatConsent">
+          <label for="kChatConsent">I am 18 or older, and I agree to the <a href="/terms" target="_blank">Terms of Service</a> and <a href="/privacy" target="_blank">Privacy Policy</a>, including the use of AI to generate readings.</label>
+        </div>
+        <div class="chat-auth-row" id="kChatEmailRow">
+          <input type="email" id="kChatEmail" placeholder="you@example.com" autocomplete="email">
+          <button class="chat-btn" id="kChatSendCode">Send code</button>
+        </div>
+        <div class="chat-auth-row" id="kChatCodeRow" style="display:none">
+          <input type="text" id="kChatCode" placeholder="6-digit code from your email" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+          <button class="chat-btn" id="kChatVerify">Verify</button>
+        </div>
+        <div class="chat-err" id="kChatAuthErr"></div>
+      </div>
+      <div id="kChatPanel" style="display:none">
+        <div class="chat-head">
+          <span class="chat-id" id="kChatWho"></span>
+          <span class="chat-balance" id="kChatBalance"></span>
+        </div>
+        <div class="chat-msgs" id="kChatMsgs"></div>
+        <div class="chat-composer">
+          <textarea id="kChatInput" placeholder="Ask about your chart…" maxlength="2000"></textarea>
+          <button class="chat-btn" id="kChatSend">Send</button>
+        </div>
+        <div class="chat-live" id="kChatLive"></div>
+        <div class="chat-err" id="kChatErr"></div>
+        <div class="chat-linkrow">
+          <a class="chat-link" id="kChatExport" href="#" download>Download chat (Word)</a>
+          <button class="chat-link" id="kChatBuy" style="display:none">Buy words</button>
+          <button class="chat-link" id="kChatHistory">Your discussions</button>
+          <button class="chat-link" id="kChatInvoices">Invoices</button>
+          <button class="chat-link" id="kChatErase">Erase my discussions</button>
+          <button class="chat-link" id="kChatFresh">Start a fresh discussion</button>
+          <button class="chat-link" id="kChatLogout">Sign out</button>
+        </div>
+        <div class="chat-packs" id="kChatPacks" style="display:none"></div>
+        <div class="chat-hist" id="kChatHistList" style="display:none"></div>
+        <div class="chat-hist" id="kChatInvList" style="display:none"></div>
+      </div>
+      <details class="aih" id="kAih"></details>
+    </div>
+
+    <p class="disclaimer">Serenity KP is a traditional Krishnamurti Paddhati analysis offered for reflection and study. The timings indicate periods when matters are most astrologically supported; they are not guarantees, and they do not replace your own judgment or professional advice.</p>
+  </div>
+</div>
+
+<div class="site-footer">
+  <a href="/terms">Terms of Service</a> &middot; <a href="/privacy">Privacy Policy</a> &middot; <a href="/refund">Refund Policy</a><!--if:SOURCE_URL--> &middot; <a href="{{SOURCE_URL}}" target="_blank" rel="noopener">Source code</a><!--endif-->
+  <div class="site-footer-sub">Readings are generated by AI and are for entertainment and educational purposes only — not medical, legal, psychological or financial advice, and no outcome is guaranteed.</div>
+  <!--if:SELLER--><div class="site-footer-sub site-seller">
+    <b>Seller</b> &middot; {{SELLER}}<br>
+    {{SELLER_CONTACT_ADDRESS}}<br>
+    <!--if:SELLER_PHONE-->Phone: <a href="tel:{{SELLER_PHONE_LINK}}">{{SELLER_PHONE}}</a> &middot;<!--endif-->
+    Email: <a href="mailto:{{SUPPORT_EMAIL}}">{{SUPPORT_EMAIL}}</a><br>
+    GSTIN {{SELLER_GSTIN}} &middot; Prices include GST
+  </div><!--endif-->
+</div>
+<div class="mg-overlay" id="mgOverlay" hidden>
+  <div class="mg-dialog" role="dialog" aria-modal="true" aria-labelledby="mgTitle">
+    <div class="mg-kicker">Members</div>
+    <div class="mg-title" id="mgTitle">Feature restricted to exclusive members</div>
+    <p class="mg-text">Word packs are currently available to members only. Enter your members code to continue.</p>
+    <input id="mgCode" type="text" placeholder="Members code" autocomplete="off"
+           autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="64">
+    <div class="mg-err" id="mgErr" role="alert"></div>
+    <div class="mg-actions">
+      <button type="button" class="mg-cancel" id="mgCancel">Cancel</button>
+      <button type="button" class="mg-ok" id="mgOk">Unlock</button>
+    </div>
+  </div>
+</div>
+<script>
+const API = ""; // same-origin
+
+function el(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+// ---- Shared birth details across Vedic & KP (persisted + auto-cast) ----
+const BIRTH_KEY = 'serenity_birth_v1';
+const FIELDS = {
+  natal: {dob:'dob',  tob:'tob',  gender:'gender',  place:'place',  lat:'lat',  lon:'lon',  tz:'tz'},
+  vedic: {dob:'vdob', tob:'vtob', gender:'vgender', place:'vplace', lat:'vlat', lon:'vlon', tz:'vtz'}
+};
+const resultCache = { natal:{}, vedic:{} };
+let sessionCast = false;
+let currentMode = 'vedic';
+
+function getBirth(m){ const f=FIELDS[m], o={}; for(const k in f) o[k]=el(f[k]).value; return o; }
+function setBirth(m,b){ const f=FIELDS[m]; for(const k in f){ if(b && b[k]!=null && el(f[k])) el(f[k]).value=b[k]; } }
+function birthKey(m){ const b=getBirth(m); return [b.dob,b.tob,b.gender,b.place,b.lat,b.lon,b.tz].join('|'); }
+function birthComplete(m){ const b=getBirth(m); return !!b.dob && (!!b.place || (b.lat!=='' && b.lon!=='')); }
+function otherMode(m){ return m==='vedic' ? 'natal' : 'vedic'; }
+function saveBirth(b){ try{ localStorage.setItem(BIRTH_KEY, JSON.stringify(b)); }catch(e){} }
+function loadBirth(){ try{ return JSON.parse(localStorage.getItem(BIRTH_KEY)); }catch(e){ return null; } }
+
+// Both cast functions call this on a successful reading.
+function onCastSuccess(m, data){
+  const b = getBirth(m);
+  saveBirth(b);                  // persist for the next page load
+  setBirth(otherMode(m), b);     // mirror into the other system's form
+  resultCache[m][birthKey(m)] = data;
+  sessionCast = true;
+}
+// Show a mode's chart automatically: from cache if we have it, else cast once.
+function autoShow(m){
+  if(!birthComplete(m)) return;
+  const cached = resultCache[m][birthKey(m)];
+  if(cached){ (m==='vedic'?renderVedic:render)(cached); }
+  else { (m==='vedic'?vcast:cast)(); }
+}
+
+el('castBtn').addEventListener('click', cast);
+el('readingBtn').addEventListener('click', loadKpReading);
+
+async function cast(){
+  const btn = el('castBtn'); el('err').textContent = "";
+  const dob = el('dob').value, tob = el('tob').value || "12:00";
+  if(!dob){ el('err').textContent = "Please enter a date of birth."; return; }
+  const place = el('place').value.trim();
+  const lat = el('lat').value, lon = el('lon').value, tz = el('tz').value;
+  if(!place && (lat==="" || lon==="")){
+    el('err').textContent = "Enter a place of birth, or latitude and longitude.";
+    return;
+  }
+  const [y,m,d] = dob.split('-').map(Number);
+  const [hh,mm] = tob.split(':').map(Number);
+  const payload = {
+    year:y, month:m, day:d, hour:hh, minute:mm, second:0,
+    gender: el('gender').value || null,
+    place: place || null,
+    latitude: lat!=="" ? parseFloat(lat) : null,
+    longitude: lon!=="" ? parseFloat(lon) : null,
+    tz_offset_hours: tz!=="" ? parseFloat(tz) : null,
+    interpret: false
+  };
+  window._kpPayload = payload;                  // the chart on screen, for the PDF report
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Casting the chart…';
+  try{
+    const r = await fetch(API + "/api/chart", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify(payload)
+    });
+    if(!r.ok){ const e = await r.json().catch(()=>({detail:"Error"}));
+      throw new Error(e.detail || ("HTTP "+r.status)); }
+    const data = await r.json(); render(data); onCastSuccess('natal', data);
+  }catch(e){
+    el('err').textContent = e.message || "Something went wrong.";
+  }finally{
+    btn.disabled = false; btn.textContent = "Cast the Chart";
+  }
+}
+
+// KP reading is generated on demand, mirroring the Vedic side, so data loads
+// instantly and no tokens are spent until the visitor asks for the reading.
+function resetReadingGate(){
+  const gate = el('readingGate'), sk = el('readingSkeleton'),
+        nar = el('narrative'), src = el('narrativeSrc');
+  if(!gate) return;
+  gate.style.display = ''; sk.style.display = 'none';
+  nar.style.display = 'none'; nar.textContent = '';
+  src.style.display = 'none'; src.textContent = '';
+  const b = el('readingBtn'); if(b){ b.disabled = false; b.textContent = 'Generate my reading'; }
+  pdfHint('kp');
+}
+
+async function loadKpReading(){
+  const dob = el('dob').value, tob = el('tob').value || "12:00";
+  if(!dob){ el('err').textContent = "Cast a chart first."; return; }
+  const place = el('place').value.trim();
+  const lat = el('lat').value, lon = el('lon').value, tz = el('tz').value;
+  const [Y,Mo,D] = dob.split('-').map(Number);
+  const [H,Mi] = tob.split(':').map(Number);
+  const payload = {
+    year:Y, month:Mo, day:D, hour:H, minute:Mi, second:0,
+    gender: el('gender').value || null, place: place || null,
+    latitude: lat!=="" ? parseFloat(lat) : null,
+    longitude: lon!=="" ? parseFloat(lon) : null,
+    tz_offset_hours: tz!=="" ? parseFloat(tz) : null,
+    interpret: true
+  };
+  const gate = el('readingGate'), sk = el('readingSkeleton'),
+        nar = el('narrative'), src = el('narrativeSrc');
+  gate.style.display = 'none'; sk.style.display = ''; nar.style.display = 'none'; src.style.display = 'none';
+  try{
+    const r = await fetch(API + "/api/chart", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify(payload) });
+    if(!r.ok){ const e = await r.json().catch(()=>({detail:"Error"}));
+      throw new Error(e.detail || ("HTTP "+r.status)); }
+    const data = await r.json();
+    sk.style.display = 'none';
+    if(data.narrative && data.narrative.narrative){
+      nar.textContent = data.narrative.narrative; nar.style.display = '';
+      src.textContent = data.narrative.source === 'llm'
+        ? 'A personalised reading composed from your computed chart.'
+        : 'A structured reading composed from your computed chart.';
+      src.style.display = '';
+      serenityChat.reveal('kp', payload, data, data.narrative.narrative);
+      pdfHint('kp');
+    } else {
+      gate.style.display = '';
+      el('err').textContent = 'The reading could not be generated just now. Please try again.';
+    }
+  }catch(e){
+    sk.style.display = 'none'; gate.style.display = '';
+    el('err').textContent = e.message || 'The reading could not be generated just now.';
+  }
+}
+
+// ---------------------------------------------------------------------------
+// PDF report (Section I, both pages). The server recomputes the chart from the
+// birth details and lays out the PDF; only the reading on screen is sent along.
+// ---------------------------------------------------------------------------
+const PDF_IDS = {
+  kp:    { btn:'kpPdfBtn', hint:'kpPdfHint', nar:'narrative',  src:'narrativeSrc',  url:'/api/report/kp' },
+  vedic: { btn:'vPdfBtn',  hint:'vPdfHint',  nar:'vNarrative', src:'vNarrativeSrc', url:'/api/report/vedic' }
+};
+function readingShown(which){
+  const n = el(PDF_IDS[which].nar);
+  return !!(n && n.style.display !== 'none' && n.textContent.trim());
+}
+function pdfHint(which, text, isErr){
+  const h = el(PDF_IDS[which].hint); if(!h) return;
+  h.classList.toggle('err', !!isErr);
+  h.textContent = text || (readingShown(which)
+    ? 'Includes every section of this chart and your reading.'
+    : 'Includes every section of this chart. Generate your reading below to add it to the PDF.');
+}
+async function downloadReport(which){
+  const ids = PDF_IDS[which];
+  const payload = which === 'kp' ? window._kpPayload : window._vReadingPayload;
+  if(!payload){ pdfHint(which, 'Cast the chart first.', true); return; }
+  const btn = el(ids.btn);
+  const body = Object.assign({}, payload, { interpret:false,
+    reading: readingShown(which) ? el(ids.nar).textContent : null,
+    reading_source: readingShown(which) ? el(ids.src).textContent : null });
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Preparing your PDF…';
+  try{
+    const r = await fetch(API + ids.url, { method:'POST',
+      headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    if(!r.ok){ const e = await r.json().catch(()=>({}));
+      throw new Error(e.detail || 'The PDF could not be prepared just now.'); }
+    const blob = await r.blob();
+    const cd = r.headers.get('Content-Disposition') || '';
+    const m = cd.match(/filename="([^"]+)"/);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = m ? m[1] : 'Serenity-Report.pdf';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 60000);
+    pdfHint(which);
+  }catch(e){
+    pdfHint(which, e.message || 'The PDF could not be prepared just now.', true);
+  }finally{
+    btn.disabled = false; btn.textContent = 'Download PDF report';
+  }
+}
+el('kpPdfBtn').addEventListener('click', ()=>downloadReport('kp'));
+el('vPdfBtn').addEventListener('click', ()=>downloadReport('vedic'));
+
+// ---------------------------------------------------------------------------
+// Members gate for word packs. The code is checked on the SERVER
+// (/api/members/unlock), which sets an HttpOnly cookie for this browser; the
+// purchase endpoints refuse without it. Nothing secret lives in this page.
+// ---------------------------------------------------------------------------
+const members = (()=>{
+  let known = null, pending = null;
+  const ov = el('mgOverlay'), inp = el('mgCode'), err = el('mgErr'),
+        ok = el('mgOk'), cancel = el('mgCancel');
+  let resolver = null;
+  function close(result){
+    ov.hidden = true; err.textContent = ''; inp.value = '';
+    document.removeEventListener('keydown', onKey);
+    const r = resolver; resolver = null; if(r) r(result);
+  }
+  function onKey(e){
+    if(e.key === 'Escape'){ e.preventDefault(); close(false); }
+    else if(e.key === 'Enter'){ e.preventDefault(); submit(); }
+  }
+  async function submit(){
+    const code = inp.value.trim();
+    if(!code){ err.textContent = 'Please enter your members code.'; inp.focus(); return; }
+    ok.disabled = true; err.textContent = '';
+    try{
+      const r = await fetch(API + '/api/members/unlock', { method:'POST',
+        headers:{'Content-Type':'application/json'}, body: JSON.stringify({ code }) });
+      if(r.ok){ known = true; close(true); return; }
+      const j = await r.json().catch(()=>({}));
+      err.textContent = j.detail || 'That code is not valid.';
+      inp.select();
+    }catch(e){ err.textContent = 'Could not check the code. Please try again.'; }
+    finally{ ok.disabled = false; }
+  }
+  ok.addEventListener('click', submit);
+  cancel.addEventListener('click', ()=>close(false));
+  ov.addEventListener('click', e=>{ if(e.target === ov) close(false); });
+  function ask(){
+    return new Promise(res=>{
+      resolver = res; ov.hidden = false; err.textContent = ''; inp.value = '';
+      document.addEventListener('keydown', onKey);
+      setTimeout(()=>inp.focus(), 30);
+    });
+  }
+  async function ensure(){
+    if(known === true) return true;
+    if(pending) return pending;
+    pending = (async ()=>{
+      try{
+        const r = await fetch(API + '/api/members/status');
+        if(r.ok && (await r.json()).member){ known = true; return true; }
+      }catch(e){}
+      return ask();
+    })();
+    try{ return await pending; } finally{ pending = null; }
+  }
+  async function check(){                 // no dialog, just the answer
+    if(known === true) return true;
+    try{
+      const r = await fetch(API + '/api/members/status');
+      if(r.ok && (await r.json()).member){ known = true; return true; }
+    }catch(e){}
+    return false;
+  }
+  return { ensure, check, forget(){ known = false; } };
+})();
+
+// ---------------------------------------------------------------------------
+// South Indian rasi chart (Section I, both pages)
+// Signs are FIXED in the South Indian layout; only the house numbers and the
+// planets move. [row, col] in a 4x4 grid, centre 2x2 left for the title.
+// ---------------------------------------------------------------------------
+const SI_SIGNS = ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra',
+                  'Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
+const SI_CELL = { Pisces:[1,1], Aries:[1,2], Taurus:[1,3], Gemini:[1,4],
+                  Aquarius:[2,1], Cancer:[2,4], Capricorn:[3,1], Leo:[3,4],
+                  Sagittarius:[4,1], Scorpio:[4,2], Libra:[4,3], Virgo:[4,4] };
+// Classical graha drishti as houses-ahead (1 = same house). Mirrors
+// vedic_engine.ASPECTS_AHEAD exactly -- change both together or neither.
+const SI_ASPECTS = { Sun:[7], Moon:[7], Mercury:[7], Venus:[7], Mars:[4,7,8],
+                     Jupiter:[5,7,9], Saturn:[3,7,10], Rahu:[7], Ketu:[7] };
+const SI_ORDER = ['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn','Rahu','Ketu'];
+
+function siAspected(name, house){
+  if(!(house >= 1 && house <= 12)) return [];
+  const out = (SI_ASPECTS[name] || [7]).map(a => ((house - 1 + a - 1) % 12) + 1);
+  return [...new Set(out)].sort((x,y)=>x-y);
+}
+
+// opts: { houses: {sign:[n,...]}, lagnaSign, lagnaDms, planets:[{name,sign,house,dms,retro}],
+//         title, sub, note }
+function siChartHTML(o){
+  const bySign = {};
+  SI_SIGNS.forEach(s => bySign[s] = []);
+  o.planets.forEach(p => { if(bySign[p.sign]) bySign[p.sign].push(p); });
+
+  let cells = '';
+  SI_SIGNS.forEach(sign=>{
+    const [r,c] = SI_CELL[sign];
+    const hs = (o.houses[sign] || []);
+    const isLag = sign === o.lagnaSign;
+    const pls = bySign[sign].map(p =>
+      `<div class="si-pl">${esc(p.name)}${p.retro?' <span class="retro">℞</span>':''}</div>`).join('');
+    cells += `<div class="si-box${isLag?' lagna':''}" style="grid-row:${r};grid-column:${c}">
+        <div class="si-head"><span class="si-sign">${esc(sign)}</span>`
+      + `<span class="si-house" title="House">${hs.join(' · ')}</span></div>`
+      + (isLag ? `<div class="si-lag">Lagna</div>` : '')
+      + pls + `</div>`;
+  });
+  cells += `<div class="si-centre"><div class="t">${esc(o.title)}</div>`
+         + `<div class="s">Lagna ${esc(o.lagnaSign)} ${esc(o.lagnaDms||'')}</div>`
+         + (o.sub ? `<div class="s">${esc(o.sub)}</div>` : '') + `</div>`;
+
+  let rows = `<tr><th>Planet</th><th>Degree</th><th>Aspects houses</th></tr>`;
+  o.planets.forEach(p=>{
+    const asp = siAspected(p.name, p.house);
+    rows += `<tr><td><b>${esc(p.name)}</b>${p.retro?' <span class="retro">℞</span>':''}</td>`
+          + `<td class="tnum">${esc(p.dms || '—')}</td>`
+          + `<td class="tnum">${asp.length ? asp.join(', ') : '—'}</td></tr>`;
+  });
+
+  return `<div class="si-wrap">
+      <div class="si-gridbox"><div class="si-grid" role="img" aria-label="South Indian rasi chart">${cells}</div></div>
+      <div class="si-side"><div class="tablewrap"><table>${rows}</table></div>
+        <div class="si-note">${o.note}</div></div>
+    </div>`;
+}
+
+function siChartKP(d){
+  // Placidus: each sign box shows the house cusps that fall inside it.
+  const houses = {};
+  (d.chart.cusps || []).forEach(c => { (houses[c.sign] = houses[c.sign] || []).push(c.house); });
+  const asc = d.chart.cusps[0];
+  const byName = {};
+  (d.chart.planets || []).forEach(p => byName[p.name] = p);
+  const planets = SI_ORDER.filter(n => byName[n]).map(n => {
+    const p = byName[n];
+    return { name:n, sign:p.sign, house:p.house, dms:p.dms, retro:p.retrograde };
+  });
+  return siChartHTML({ houses, lagnaSign: asc.sign, lagnaDms: asc.dms, planets,
+    title: 'Rasi', sub: 'KP · Placidus cusps',
+    note: 'Houses are <b>Placidus</b>: the gold number in each sign is the house cusp that falls '
+        + 'in it, so a sign can hold two cusps or none. Aspects are counted from the house each '
+        + 'planet occupies: every planet aspects the 7th from itself; Mars also the 4th and 8th, '
+        + 'Jupiter the 5th and 9th, Saturn the 3rd and 10th.' });
+}
+
+function siChartVedic(d){
+  // Whole sign: the lagna sign is house 1, the next sign house 2, and so on.
+  const li = SI_SIGNS.indexOf(d.lagna.sign);
+  const houses = {};
+  if(li >= 0) SI_SIGNS.forEach((s,i) => houses[s] = [((i - li + 12) % 12) + 1]);
+  const P = d.planets || {};
+  const planets = SI_ORDER.filter(n => P[n]).map(n => ({
+    name:n, sign:P[n].sign, house:P[n].house, dms:P[n].dms, retro:P[n].retrograde }));
+  return siChartHTML({ houses, lagnaSign: d.lagna.sign, lagnaDms: d.lagna.dms, planets,
+    title: 'Rasi', sub: 'Vedic · whole-sign houses',
+    note: 'Houses are <b>whole sign</b>: the gold number in each sign is its house, counted from '
+        + 'the lagna. Aspects (graha drishti): every planet aspects the 7th house from itself; '
+        + 'Mars also the 4th and 8th, Jupiter the 5th and 9th, Saturn the 3rd and 10th.' });
+}
+
+function render(d){
+  // I. Chart meta
+  const b = d.birth;
+  el('birthMeta').innerHTML =
+    `<span><b>Born</b> ${esc(b.date)}</span>` +
+    `<span><b>Place</b> ${esc(b.place)}</span>` +
+    `<span><b>Coords</b> ${b.lat.toFixed(3)}, ${b.lon.toFixed(3)} (UTC${b.tz_offset>=0?'+':''}${b.tz_offset})</span>`;
+  const asc = d.chart.cusps[0];
+  const moon = d.chart.planets.find(p=>p.name==='Moon');
+  el('coreMeta').innerHTML =
+    `<span><b>Ascendant</b> ${esc(asc.sign)} · sub lord ${esc(asc.sub_lord)}</span>` +
+    `<span><b>Moon sign</b> ${esc(moon.sign)} · ${esc(moon.nakshatra)}${moon.pada?` pada ${moon.pada}`:''} · star lord ${esc(moon.star_lord)}</span>` +
+    `<span><b>Ayanamsa</b> ${d.ayanamsa.toFixed(4)}° (KP)</span>`;
+  if(d.ruling_planets){
+    const rpr = d.ruling_planets;
+    el('rpMeta').innerHTML =
+      `<span><b>Ruling Planets</b> ${rpr.ordered.join(', ')}</span>` +
+      `<span><b>Day lord</b> ${esc(rpr.day_lord)}</span>` +
+      (rpr.retrograde && rpr.retrograde.length ? `<span><b>Retrograde RP</b> ${rpr.retrograde.join(', ')}</span>` : '');
+  }
+  // South Indian chart. Guarded so a drawing problem can never stop the rest
+  // of the page from rendering.
+  try { el('kpSiChart').innerHTML = siChartKP(d); }
+  catch(err){ el('kpSiChart').innerHTML = ''; console.error('KP chart', err); }
+
+  // II. Events
+  const order = ['strong','partial','denied'];
+  const evHtml = d.events.map(e=>{
+    const p = e.promise;
+    const cls = p.strength;
+    const strengthLabel = {strong:'Promised', partial:'Partly promised', weak:'Weakly promised', denied:'Not promised'}[cls] || cls;
+    const badge = p.promised
+      ? `<span class="badge ${cls==='weak'?'partial':cls}">${strengthLabel}</span>`
+      : `<span class="badge denied">Not promised</span>`;
+    const gateNote = p.gatekeeper === 'supports'
+      ? `<span class="gate gate-ok">sub-lord supports</span>`
+      : p.gatekeeper === 'denies'
+        ? `<span class="gate gate-no">sub-lord vetoes</span>`
+        : `<span class="gate gate-neutral">sub-lord neutral</span>`;
+    const retroNote = p.retro_block ? ` <span class="gate gate-neutral">CSL star-lord retrograde — classical caution (does not deny in KP)</span>` : '';
+    let wins = "";
+    if(e.strong_windows.length){
+      wins = e.strong_windows.map(w=>
+        `<div class="win">
+           <span class="dates">${w.start} → ${w.end}</span>
+           <span class="lords">${esc(w.maha)} › ${esc(w.bhukti)} › ${esc(w.antara)} &nbsp;·&nbsp; covers ${w.group_covered.join(', ')}</span>
+           <span class="score">${(w.score*100).toFixed(0)}%</span>
+         </div>`).join('');
+    } else if(p.promised){
+      wins = `<div class="win"><span class="lords">Promised, but no high-confidence window in the period scanned.</span></div>`;
+    }
+    // Trigger windows, collapsed. Grouped under the favourable period each set
+    // belongs to. Times arrive pre-formatted from the server, in the birth
+    // place's local clock -- never parse them with new Date(), which would
+    // re-read them in the viewer's own timezone and shift every window.
+    let trig = "";
+    const trigWins = (e.strong_windows || []).filter(
+      w => w.triggers && w.triggers.windows && w.triggers.windows.length);
+    if(trigWins.length){
+      const tzl = trigWins[0].triggers.tz_label || '';
+      let allCount = 0, strongCount = 0;
+      trigWins.forEach(w=>{ allCount += (w.triggers.total || 0);
+                            strongCount += (w.triggers.strong_total || 0); });
+      const groups = trigWins.map(w=>{
+        const t = w.triggers;
+        const trimmed = (t.total > t.windows.length)
+          ? ` <span class="trig-more">showing the first ${t.windows.length} of ${t.total}</span>` : '';
+        const chips = t.windows.map(x=>{
+          const en = x.end_display ? `<span class="arrow">&rarr;</span>${esc(x.end_display)}` : '';
+          const mark = (x.partial_start||x.partial_end) ? `<span class="trig-partial">*</span>` : '';
+          const hrs = x.hours ? `<span class="trig-hrs">${x.hours}h</span>` : '';
+          return `<span class="trig ${x.quality}" title="${esc((x.matches||[]).join(', '))}">${esc(x.start_display || x.date)}${en}${mark}${hrs}</span>`;
+        }).join(' ');
+        return `<div class="trig-group">
+            <div class="trig-group-head">${esc(w.start)} &rarr; ${esc(w.end)}
+              &nbsp;·&nbsp; ${esc(w.maha)} › ${esc(w.bhukti)} › ${esc(w.antara)}${trimmed}</div>
+            <div>${chips}</div>
+          </div>`;
+      }).join('');
+      const anyPartial = trigWins.some(
+        w => w.triggers.windows.some(x => x.partial_start || x.partial_end));
+      trig = `<details class="trigwrap"><summary>Trigger windows &nbsp;·&nbsp; ${allCount} across `
+        + `${trigWins.length} favourable period${trigWins.length>1?'s':''}`
+        + (strongCount ? `, ${strongCount} strong` : '') + `</summary>`
+        + `<div class="trig-intro">The stretches inside each favourable period when the Moon `
+        + `transits a star whose lord signifies this matter &mdash; the KP trigger. The `
+        + `highlighted ones are stronger: there the Moon's sign lord and the Sun's star lord `
+        + `signify it too.` + (tzl ? ` Times in ${esc(tzl)}.` : '') + `</div>`
+        + groups
+        + (anyPartial ? `<div class="trig-note">* this star window opens before, or closes after, the favourable period &mdash; only the overlapping part of it falls inside.</div>` : '')
+        + `</details>`;
+    }
+    return `<div class="event">
+      <div class="event-head"><span class="event-name">${esc(e.name)}</span><span class="badges">${badge} ${gateNote}</span></div>
+      <div class="event-csl">Cuspal sub lord of house ${e.promise_primary} is <b>${esc(p.csl)}</b> (in star of ${esc(p.csl_star_lord)}); signifies via houses ${p.covered.join(', ')||'—'}${p.missing.length?` (missing ${p.missing.join(', ')})`:''}.${retroNote}</div>
+      ${wins}
+      ${trig}
+    </div>`;
+  }).join('');
+  el('eventsBox').innerHTML = evHtml;
+
+  // Reading is generated on demand; ensure its card starts at the button each render.
+  resetReadingGate();
+  serenityChat.hide('kp');       // chart re-rendered: chat context is stale
+
+  // Planets
+  let pt = `<tr><th>Planet</th><th>Position</th><th>Sign</th><th>Nakshatra</th><th>Star Lord</th><th>Sub</th><th>House</th></tr>`;
+  d.chart.planets.forEach(p=>{
+    pt += `<tr><td><b>${esc(p.name)}</b>${p.retrograde?' <span class="retro">℞</span>':''}</td>
+      <td class="tnum">${esc(p.dms)}</td><td>${esc(p.sign)}</td>
+      <td>${esc(p.nakshatra)}</td><td>${esc(p.star_lord)}</td>
+      <td>${esc(p.sub_lord)}</td><td class="tnum">${p.house}</td></tr>`;
+  });
+  el('planetTable').innerHTML = pt;
+
+  let ct = `<tr><th>Cusp</th><th>Position</th><th>Sign</th><th>Nakshatra</th><th>Star Lord</th><th>Sub Lord</th></tr>`;
+  d.chart.cusps.forEach(c=>{
+    ct += `<tr><td><b>${c.house}</b></td><td class="tnum">${esc(c.dms)}</td>
+      <td>${esc(c.sign)}</td><td>${esc(c.nakshatra)}</td>
+      <td>${esc(c.star_lord)}</td><td>${esc(c.sub_lord)}</td></tr>`;
+  });
+  el('cuspTable').innerHTML = ct;
+
+  // V. Dasha
+  let dt = `<tr><th>Mahadasha</th><th>From</th><th>To</th><th>Bhukti sub-periods</th></tr>`;
+  d.dasha.forEach(m=>{
+    const subs = (m.children||[]).map(c=>`${esc(c.lord)} (${c.start}→${c.end})`).join('; ');
+    dt += `<tr><td><b>${esc(m.lord)}</b></td><td class="tnum">${m.start}</td>
+      <td class="tnum">${m.end}</td><td class="tnum" style="font-size:12px;color:var(--text-dim)">${subs}</td></tr>`;
+  });
+  el('dashaTable').innerHTML = dt;
+
+  // VI. House significators
+  let st = `<tr><th>House</th><th>A — star of occupant</th><th>B — occupant</th><th>C — star of owner</th><th>D — owner</th></tr>`;
+  for(let h=1; h<=12; h++){
+    const s = d.house_significators[h];
+    st += `<tr><td><b>${h}</b></td><td>${s.A.join(', ')||'—'}</td>
+      <td>${s.B.join(', ')||'—'}</td><td>${s.C.join(', ')||'—'}</td>
+      <td>${s.D.join(', ')||'—'}</td></tr>`;
+  }
+  el('sigTable').innerHTML = st;
+
+  const res = el('results'); res.classList.add('show');
+  res.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// ---- Vedic (Parashari) ----
+el('vcastBtn').addEventListener('click', vcast);
+el('vReadingBtn').addEventListener('click', loadVedicReading);
+async function vcast(){
+  const btn = el('vcastBtn'); el('verr').textContent = "";
+  const dob = el('vdob').value, tob = el('vtob').value || "12:00";
+  if(!dob){ el('verr').textContent = "Please enter a date of birth."; return; }
+  const place = el('vplace').value.trim();
+  const lat = el('vlat').value, lon = el('vlon').value, tz = el('vtz').value;
+  if(!place && (lat==="" || lon==="")){
+    el('verr').textContent = "Enter a place of birth, or latitude and longitude."; return; }
+  const [y,m,d] = dob.split('-').map(Number);
+  const [hh,mm] = tob.split(':').map(Number);
+  const payload = {
+    year:y, month:m, day:d, hour:hh, minute:mm, second:0,
+    gender: el('vgender').value || null, place: place || null,
+    latitude: lat!=="" ? parseFloat(lat) : null,
+    longitude: lon!=="" ? parseFloat(lon) : null,
+    tz_offset_hours: tz!=="" ? parseFloat(tz) : null,
+    interpret: false
+  };
+  window._vReadingPayload = payload;            // reused by the on-demand reading
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Casting the chart…';
+  try{
+    const r = await fetch(API + "/api/vedic", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify(payload) });
+    if(!r.ok){ const e = await r.json().catch(()=>({detail:"Error"}));
+      throw new Error(e.detail || ("HTTP "+r.status)); }
+    const data = await r.json(); renderVedic(data); onCastSuccess('vedic', data);
+  }catch(e){ el('verr').textContent = e.message || "Something went wrong."; }
+  finally{ btn.disabled = false; btn.textContent = "Reveal the Chart"; }
+}
+
+// Reading is generated on demand so data loads instantly and no tokens are spent
+// until the visitor asks for it.
+function resetVReadingGate(){
+  const gate = el('vReadingGate'), sk = el('vReadingSkeleton'),
+        nar = el('vNarrative'), src = el('vNarrativeSrc');
+  if(!gate) return;
+  gate.style.display = ''; sk.style.display = 'none';
+  nar.style.display = 'none'; nar.textContent = '';
+  src.style.display = 'none'; src.textContent = '';
+  const b = el('vReadingBtn'); if(b){ b.disabled = false; b.textContent = 'Generate my reading'; }
+  pdfHint('vedic');
+}
+
+async function loadVedicReading(){
+  const dob = el('vdob').value, tob = el('vtob').value || "12:00";
+  if(!dob){ el('verr').textContent = "Cast a chart first."; return; }
+  const place = el('vplace').value.trim();
+  const lat = el('vlat').value, lon = el('vlon').value, tz = el('vtz').value;
+  const [Y,Mo,D] = dob.split('-').map(Number);
+  const [H,Mi] = tob.split(':').map(Number);
+  const payload = {
+    year:Y, month:Mo, day:D, hour:H, minute:Mi, second:0,
+    gender: el('vgender').value || null, place: place || null,
+    latitude: lat!=="" ? parseFloat(lat) : null,
+    longitude: lon!=="" ? parseFloat(lon) : null,
+    tz_offset_hours: tz!=="" ? parseFloat(tz) : null,
+    interpret: true
+  };
+  const gate = el('vReadingGate'), sk = el('vReadingSkeleton'),
+        nar = el('vNarrative'), src = el('vNarrativeSrc');
+  gate.style.display = 'none'; sk.style.display = ''; nar.style.display = 'none'; src.style.display = 'none';
+  try{
+    const r = await fetch(API + "/api/vedic", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify(payload) });
+    if(!r.ok){ const e = await r.json().catch(()=>({detail:"Error"}));
+      throw new Error(e.detail || ("HTTP "+r.status)); }
+    const data = await r.json();
+    sk.style.display = 'none';
+    if(data.narrative && data.narrative.narrative){
+      nar.textContent = data.narrative.narrative; nar.style.display = '';
+      src.textContent = data.narrative.source === 'llm'
+        ? 'A personalised reading composed from your computed chart.'
+        : 'A structured reading composed from your computed chart.';
+      src.style.display = '';
+      serenityChat.reveal('vedic', payload, data, data.narrative.narrative);
+      pdfHint('vedic');
+    } else {
+      gate.style.display = '';
+      el('verr').textContent = 'The reading could not be generated just now. Please try again.';
+    }
+  }catch(e){
+    sk.style.display = 'none'; gate.style.display = '';
+    el('verr').textContent = e.message || 'The reading could not be generated just now.';
+  }
+}
+
+function vGradeBadge(g){
+  const cls = (g==='well-placed'||g==='favourable') ? 'strong'
+            : (g==='afflicted'||g==='challenging') ? 'denied' : 'partial';
+  return `<span class="badge ${cls}">${esc(g)}</span>`;
+}
+
+function vStrengthCell(st){
+  if(!st) return '<span style="color:var(--text-dim)">—</span>';
+  const col = st.tier==='strong' ? 'var(--good)' : (st.tier==='weak' ? 'var(--bad)' : 'var(--partial)');
+  const vgo = st.vargottama ? ' <span style="font-size:9.5px;color:var(--gold)">vargottama</span>' : '';
+  return `<span style="color:${col};font-weight:600;text-transform:capitalize">${esc(st.tier)}</span>`
+       + ` <span style="color:var(--text-dim);font-size:11px">(${st.score>0?'+':''}${st.score})</span>${vgo}`;
+}
+
+function ordn(n){ const s=['th','st','nd','rd'], x=n%100; return n+(s[(x-20)%10]||s[x]||s[0]); }
+
+function renderAshtakavarga(d){
+  const a = d.ashtakavarga;
+  const card = el('vAshtakavargaCard');
+  if(!a || !a.summary){ if(card) card.style.display='none'; return; }
+  card.style.display='';
+
+  el('vAvTakeaway').textContent = a.summary.takeaway;
+
+  // Per-house bars, scaled 0..56 so the dotted average marker sits at 28 (=50%)
+  el('vAvBars').innerHTML = a.summary.houses.map(h=>{
+    const pct = Math.max(4, Math.round(h.sav/56*100));
+    return `<div class="av-row">
+      <div class="av-label"><b>H${h.house}</b> <span class="av-sign">${esc(h.sign)}</span>
+        <span class="av-area">${esc(h.area)}</span></div>
+      <div class="av-track"><div class="av-fill ${h.tier}" style="width:${pct}%"></div></div>
+      <div class="av-val">${h.sav}<span class="av-tier ${h.tier}">${h.tier}</span></div>
+    </div>`;
+  }).join('');
+
+  // Transit overlay (slow planets read through their own bindus)
+  el('vAvTransit').innerHTML = (a.transit||[]).map(t=>`
+    <div class="av-tr-line"><span class="pl">${esc(t.planet)}</span> in <b>${esc(t.sign)}</b>
+      — your ${ordn(t.house)} house (${esc(t.area)}):
+      <span class="tone-${t.tone}">${t.bindus}/8 points, ${esc(t.verdict)}</span>
+      <span class="pace">(${esc(t.pace)})</span></div>`).join('');
+
+  // Full bindu grid by house + SAV row
+  const PLN=['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn'];
+  let g=`<tr><th>Planet</th>${Array.from({length:12},(_,i)=>`<th>H${i+1}</th>`).join('')}<th>Total</th></tr>`;
+  PLN.forEach(p=>{
+    const row=a.bav_by_house[p]||[];
+    g+=`<tr><td><b>${p}</b></td>${row.map(x=>`<td class="tnum">${x}</td>`).join('')}`
+     + `<td class="tnum"><b>${a.bav_totals[p]}</b></td></tr>`;
+  });
+  g+=`<tr class="av-sav-row"><td><b>SAV</b></td>`
+   + `${a.sav_by_house.map(x=>`<td class="tnum"><b>${x}</b></td>`).join('')}`
+   + `<td class="tnum"><b>${a.grand_total}</b></td></tr>`;
+  el('vAvGrid').innerHTML=g;
+}
+
+function renderVedic(d){
+  const PLN = ['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn','Rahu','Ketu'];
+  // I. Chart meta
+  const b = d.birth;
+  el('vBirthMeta').innerHTML =
+    `<span><b>Born</b> ${esc(b.date)}</span>` +
+    `<span><b>Place</b> ${esc(b.place||'—')}</span>` +
+    `<span><b>Coords</b> ${(+b.lat).toFixed(3)}, ${(+b.lon).toFixed(3)} (UTC${b.tz_offset>=0?'+':''}${b.tz_offset})</span>`;
+  const ov = d.overview;
+  const vMoon = (d.planets && d.planets.Moon) || {};
+  const vMoonPada = vMoon.pada || vMoon.nak_pada || '';
+  const vMoonNak = vMoon.nakshatra
+    ? ` · ${esc(vMoon.nakshatra)}${vMoonPada ? ` (pada ${vMoonPada})` : ''}` : '';
+  el('vCoreMeta').innerHTML =
+    `<span><b>Lagna</b> ${esc(d.lagna.sign)} ${esc(d.lagna.dms)} · ${esc(d.lagna.nakshatra)} (pada ${d.lagna.pada})</span>` +
+    (vMoon.sign ? `<span><b>Moon sign</b> ${esc(vMoon.sign)}${vMoonNak}</span>` : '') +
+    `<span><b>Lagna lord</b> ${esc(ov.lagna_lord)}</span>` +
+    `<span><b>Ayanamsa</b> ${(+d.ayanamsa).toFixed(4)}° (Lahiri)</span>`;
+  el('vFuncMeta').innerHTML =
+    `<span><b>Benefics</b> ${(ov.functional_benefics||[]).join(', ')||'—'}</span>` +
+    `<span><b>Malefics</b> ${(ov.functional_malefics||[]).join(', ')||'—'}</span>` +
+    `<span><b>Yogakaraka</b> ${(ov.yogakarakas||[]).length?ov.yogakarakas.join(', '):'—'}</span>` +
+    `<span><b>Badhaka house</b> ${ov.badhaka_house}</span>`;
+  try { el('vSiChart').innerHTML = siChartVedic(d); }
+  catch(err){ el('vSiChart').innerHTML = ''; console.error('Vedic chart', err); }
+
+  // Reading is generated on demand; ensure its card starts at the button each render.
+  resetVReadingGate();
+  serenityChat.hide('vedic');    // chart re-rendered: chat context is stale
+
+  // II. Planetary positions — plain sidereal placements, no KP vocabulary.
+  // Sub lord is deliberately absent: it is a KP construct with no role here.
+  let vpos = `<tr><th>Planet</th><th>Position</th><th>Sign</th><th>Nakshatra</th>`
+           + `<th>Pada</th><th>Star Lord</th><th>House</th></tr>`;
+  PLN.forEach(n=>{
+    const c = (d.planets||{})[n]; if(!c) return;
+    vpos += `<tr><td><b>${esc(n)}</b>${c.retrograde?' <span class="retro">℞</span>':''}</td>
+      <td class="tnum">${esc(c.dms || '—')}</td><td>${esc(c.sign || '—')}</td>
+      <td>${esc(c.nakshatra || '—')}</td>
+      <td class="tnum">${c.pada != null ? c.pada : '—'}</td>
+      <td>${esc(c.nakshatra_lord || '—')}</td>
+      <td class="tnum">${c.house != null ? c.house : '—'}</td></tr>`;
+  });
+  el('vPositionTable').innerHTML = vpos;
+
+  // Planetary condition
+  const STR = (d.predictions && d.predictions.strength) || {};
+  let pt = `<tr><th>Planet</th><th>Sign</th><th>Ho.</th><th>Dignity</th><th>Functional</th><th>Condition</th><th>Strength</th></tr>`;
+  PLN.forEach(n=>{
+    const c = d.planets[n]; if(!c) return;
+    pt += `<tr><td><b>${esc(n)}</b>${c.retrograde?' <span class="retro">℞</span>':''}</td>
+      <td>${esc(c.sign)}</td><td class="tnum">${c.house}</td>
+      <td>${esc(c.dignity)}</td>
+      <td style="font-size:12px;color:var(--text-dim)">${(c.functional||[]).join(', ')}</td>
+      <td>${vGradeBadge(c.grade)}</td>
+      <td>${vStrengthCell(STR[n])}</td></tr>`;
+  });
+  el('vPlanetTable').innerHTML = pt;
+  el('vPlanetDetail').innerHTML = PLN.map(n=>{
+    const c = d.planets[n];
+    return c ? `<div class="rp-line" style="font-size:13px"><b>${esc(n)}</b> — ${esc(c.summary)}</div>` : '';
+  }).join('');
+
+  // IV. Yogas
+  if(d.yogas && d.yogas.length){
+    el('vYogasBox').innerHTML = d.yogas.map(y=>`
+      <div class="event">
+        <div class="event-head"><span class="event-name">${esc(y.name)}</span></div>
+        <div class="event-csl">${esc(y.rule)}.${y.note?` <span style="color:var(--text-dim)">${esc(y.note)}</span>`:''}</div>
+      </div>`).join('');
+    el('vYogasCard').style.display = '';
+  } else { el('vYogasCard').style.display = 'none'; }
+
+  // V. Ashtakavarga
+  renderAshtakavarga(d);
+
+  // VI. Timing
+  const pr = d.predictions || {};
+  const cp = pr.current_period;
+  if(cp){
+    el('vCurrentPeriod').innerHTML =
+      `<div class="event-head"><span class="event-name">${esc(cp.maha)} › ${esc(cp.antar)}</span>
+         <span class="badges">${vGradeBadge(cp.grade)}</span></div>
+       <div class="event-csl">Ends ${esc(cp.ends)}. Activates houses ${cp.activated_houses.join(', ')}.</div>
+       <div class="rp-line" style="font-size:13px">${esc(cp.summary)}</div>
+       <details><summary>How this is judged</summary><div style="margin-top:8px">${
+         (cp.factors||[]).map(f=>`<div class="rp-line" style="font-size:12.5px">• ${esc(f)}</div>`).join('')
+       }</div></details>`;
+  } else { el('vCurrentPeriod').innerHTML = ''; }
+  // Complete Mahadasha-Antardasha sequence
+  const fd = pr.full_dasha || pr.timeline || [];
+  if(fd.length){
+    let tt = `<tr><th>Mahadasha</th><th>Antardasha</th><th>From</th><th>To</th>`
+           + `<th>House significations</th><th>Tendency</th></tr>`;
+    let prevMaha = null, curRowId = '';
+    fd.forEach((r,i)=>{
+      const mahaChanged = r.maha !== prevMaha;
+      prevMaha = r.maha;
+      const sig = (r.significations && r.significations.length)
+        ? r.significations.map(s=>`${s.house} ${esc(s.label)}`).join(' · ')
+        : (r.houses ? r.houses.join(', ') : '—');
+      const rowCls = (r.current ? ' vd-now' : '') + (mahaChanged ? ' vd-mahatop' : '');
+      if(r.current) curRowId = 'vd-row-'+i;
+      tt += `<tr class="${rowCls.trim()}"${r.current?` id="vd-row-${i}"`:''}>
+        <td><b>${mahaChanged ? esc(r.maha) : ''}</b></td>
+        <td>${esc(r.antar)}${r.current?' <span class="vd-nowtag">now</span>':''}</td>
+        <td class="tnum">${esc(r.start)}</td><td class="tnum">${esc(r.end)}</td>
+        <td style="font-size:12px;color:var(--text-dim)">${sig}</td>
+        <td>${vGradeBadge(r.grade)}</td></tr>`;
+    });
+    el('vTimelineTable').innerHTML = tt;
+    // Center the current period INSIDE the dasha scroll box only (must not scroll the page).
+    if(curRowId){
+      const row = el(curRowId);
+      const box = row && row.closest ? row.closest('.vd-scroll') : null;
+      if(row && box){
+        setTimeout(()=>{
+          const rR = row.getBoundingClientRect(), bR = box.getBoundingClientRect();
+          box.scrollTop += (rR.top - bR.top) - (box.clientHeight - rR.height)/2;
+        }, 60);
+      }
+    }
+  } else { el('vTimelineTable').innerHTML = ''; }
+  const tr = pr.transits;
+  if(tr){
+    const ss = tr.sade_sati
+      ? `<b style="color:var(--partial)">Sade Sati</b> — ${esc(tr.sade_sati_phase)} phase`
+      : `Saturn ${tr.saturn_from_moon}th from the Moon`;
+    el('vTransits').innerHTML =
+      `<div class="rp-line">${ss} · Saturn now in ${esc(tr.saturn_sign)}</div>` +
+      `<div class="rp-line">Jupiter in ${esc(tr.jupiter_sign)} (${tr.jupiter_from_moon}th from the Moon)</div>` +
+      ((tr.double_transit_houses||[]).length
+        ? `<div class="rp-line"><b>Double transit</b> currently activating house(s) ${tr.double_transit_houses.join(', ')}</div>` : '') +
+      `<div class="hint">As of ${esc(tr.date)}</div>`;
+  } else { el('vTransits').innerHTML = ''; }
+
+  // VI. Navamsa
+  if(d.navamsa_D9){
+    let nt = `<tr><th>Planet</th><th>D9 Sign</th><th>D9 House</th></tr>`;
+    PLN.forEach(n=>{ const pl = d.navamsa_D9.placements[n]; if(!pl) return;
+      nt += `<tr><td><b>${esc(n)}</b></td><td>${esc(pl.sign)}</td><td class="tnum">${pl.house}</td></tr>`; });
+    el('vNavamsaTable').innerHTML = nt;
+    el('vNavamsaLagna').textContent = d.navamsa_D9.lagna_sign;
+  }
+
+  const res = el('vresults'); res.classList.add('show');
+  res.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// ---- Mode switching ----
+// ============== Discuss Your Chart — chat with the resident astrologer ==============
+// One controller drives both panels (Vedic 'v*' ids, KP 'k*' ids). The session is a
+// server cookie, so sign-in state is shared across tabs and survives revisits.
+const serenityChat = (function(){
+  const P = { vedic: 'v', kp: 'k' };
+  const state = { signedIn:false, email:'', balance:0, mode:'questions', left:0, total:2 };
+  // One chart context and ONE conversation per chart -- both panels share them.
+  // slots hold each system's {facts, reading}; the missing one is fetched silently.
+  const chart = { sig:null, birth:null, slots:{ vedic:null, kp:null } };
+  let conv = null;
+  let busy = false;
+  let fetchingOther = null;
+
+  const birthSig = p => ['year','month','day','hour','minute','latitude','longitude','tz_offset_hours']
+                        .map(k => p[k]).join('|');
+
+  function ids(en){ const p = P[en]; return {
+    card: el(p+'ChatCard'), signin: el(p+'ChatSignin'), panel: el(p+'ChatPanel'),
+    email: el(p+'ChatEmail'), sendCode: el(p+'ChatSendCode'),
+    consent: el(p+'ChatConsent'), erase: el(p+'ChatErase'),
+    codeRow: el(p+'ChatCodeRow'), code: el(p+'ChatCode'), verify: el(p+'ChatVerify'),
+    autherr: el(p+'ChatAuthErr'), who: el(p+'ChatWho'), bal: el(p+'ChatBalance'),
+    msgs: el(p+'ChatMsgs'), input: el(p+'ChatInput'), send: el(p+'ChatSend'),
+    live: el(p+'ChatLive'), err: el(p+'ChatErr'), exp: el(p+'ChatExport'),
+    buy: el(p+'ChatBuy'), packs: el(p+'ChatPacks'),
+    hist: el(p+'ChatHistory'), histList: el(p+'ChatHistList'),
+    inv: el(p+'ChatInvoices'), invList: el(p+'ChatInvList'),
+    fresh: el(p+'ChatFresh'), logout: el(p+'ChatLogout'), aih: el(p+'Aih') }; }
+
+  // An account that still holds words uses words; any other account has a small
+  // number of free questions. The server decides; this only shows it.
+  const fmtBal = () => state.mode === 'words'
+    ? 'Balance: ' + state.balance.toLocaleString('en-IN') + ' words'
+    : (state.left === 0 ? 'No free questions left'
+       : state.left + ' free question' + (state.left === 1 ? '' : 's') + ' left');
+  const outOfQuestions = () => state.signedIn && state.mode === 'questions' && state.left === 0;
+
+  function applyAccess(j){
+    if(typeof j.balance === 'number') state.balance = j.balance;
+    if(j.access){ state.mode = j.access.mode; state.left = j.access.questions_left;
+                  state.total = j.access.questions_total; }
+    else if(state.balance > 0) state.mode = 'words';
+    paintAccess();
+  }
+
+  function paintAccess(){
+    const out = outOfQuestions();
+    for(const en of ['vedic','kp']){ const d = ids(en);
+      d.bal.textContent = fmtBal();
+      d.input.closest('.chat-composer').style.display = out ? 'none' : '';
+      if(out && !d.aih.dataset.shown){ d.aih.dataset.shown = '1'; d.aih.open = true; }
+      if(!out) delete d.aih.dataset.shown;
+      d.aih.querySelector('.aih-title').textContent = out
+        ? 'Keep asking, in your own AI' : 'Ask as much as you like, in your own AI';
+      d.aih.querySelector('.aih-used').style.display = out ? '' : 'none';
+    }
+  }
+
+  // Payment-related messages get emphasized styling; ordinary status clears it.
+  function payLive(d, msg){ d.live.classList.add('pay'); d.live.textContent = msg; }
+  function payErr(d, msg){ d.err.classList.add('pay'); d.err.textContent = msg; }
+  function clearPayMarks(d){ d.live.classList.remove('pay'); d.err.classList.remove('pay'); }
+
+  function paintAuth(){
+    for(const en of ['vedic','kp']){ const d = ids(en);
+      if(state.signedIn){
+        d.signin.style.display = 'none'; d.panel.style.display = '';
+        d.who.textContent = state.email;
+        d.exp.closest('.chat-linkrow').before(d.aih);     // right under the chat
+      } else {
+        d.signin.style.display = ''; d.panel.style.display = 'none';
+        d.codeRow.style.display = 'none';
+        d.card.append(d.aih);                             // under the sign-in
+      }
+    }
+    paintAccess();
+  }
+
+  async function me(){
+    try{
+      const r = await fetch(API + '/api/chat/me');
+      if(r.ok){ const j = await r.json();
+        state.signedIn = true; state.email = j.email; applyAccess(j); }
+      else { state.signedIn = false; }
+    }catch(e){ state.signedIn = false; }
+    paintAuth();
+  }
+
+  async function sendCode(en){
+    const d = ids(en); d.autherr.textContent = '';
+    const em = d.email.value.trim();
+    if(!em){ d.autherr.textContent = 'Please enter your email.'; return; }
+    if(!d.consent || !d.consent.checked){
+      d.autherr.textContent = 'Please tick the box to agree to the Terms and Privacy Policy.';
+      if(d.consent) d.consent.focus();
+      return;
+    }
+    d.sendCode.disabled = true; d.sendCode.textContent = 'Sending…';
+    try{
+      const r = await fetch(API + '/api/chat/request-code', { method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({email: em, consent: true}) });
+      const j = await r.json().catch(()=>({}));
+      if(r.ok && j.ok){ d.codeRow.style.display = ''; d.code.value = ''; d.code.focus(); }
+      else { d.autherr.textContent = j.error || 'Could not send the code.'; }
+    }catch(e){ d.autherr.textContent = 'Could not send the code. Please try again.'; }
+    finally{ d.sendCode.disabled = false; d.sendCode.textContent = 'Send code'; }
+  }
+
+  async function verify(en){
+    const d = ids(en); d.autherr.textContent = '';
+    const em = d.email.value.trim(), code = d.code.value.trim();
+    if(!code){ d.autherr.textContent = 'Please enter the code from your email.'; return; }
+    d.verify.disabled = true;
+    try{
+      const r = await fetch(API + '/api/chat/verify-code', { method:'POST',
+        headers:{'Content-Type':'application/json'}, body: JSON.stringify({email: em, code}) });
+      const j = await r.json().catch(()=>({}));
+      if(r.ok && j.ok){
+        state.signedIn = true; state.email = j.email; applyAccess(j);
+        paintAuth(); ensureOther(en).then(() => startConv(en));
+      } else { d.autherr.textContent = j.error || 'Verification failed.'; }
+    }catch(e){ d.autherr.textContent = 'Verification failed. Please try again.'; }
+    finally{ d.verify.disabled = false; }
+  }
+
+  function addMsg(en, role, text){
+    const d = ids(en);
+    const div = document.createElement('div');
+    div.className = 'chat-msg ' + (role === 'user' ? 'user' : 'bot');
+    div.textContent = text;
+    d.msgs.appendChild(div);
+    d.msgs.scrollTop = d.msgs.scrollHeight;
+    return div;
+  }
+
+  // Silently fetch the OTHER system's computed data for the same birth
+  // (interpret:false -- pure computation, no tokens), so the discussion is
+  // grounded on both charts. Failure degrades gracefully to one lens.
+  function ensureOther(en){
+    const other = en === 'vedic' ? 'kp' : 'vedic';
+    if(chart.slots[other] || !chart.birth) return Promise.resolve();
+    if(fetchingOther) return fetchingOther;
+    const endpoint = other === 'vedic' ? '/api/vedic' : '/api/chart';
+    const body = Object.assign({}, chart.birth, { interpret: false });
+    fetchingOther = fetch(API + endpoint, { method:'POST',
+        headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => { if(data) chart.slots[other] = { facts: data, reading: '' }; })
+      .catch(() => {})
+      .finally(() => { fetchingOther = null; });
+    return fetchingOther;
+  }
+
+  function slotBody(en){
+    const s = chart.slots[en];
+    if(!s) return undefined;
+    const facts = Object.assign({}, s.facts);
+    delete facts.narrative;                 // readings travel separately
+    // Trigger windows are hundreds of timestamped rows. They would dominate the
+    // chat context and cost tokens on every turn, so the conversation gets the
+    // counts and the favourable periods, not the individual windows.
+    if(Array.isArray(facts.events)){
+      facts.events = facts.events.map(ev=>{
+        const c = Object.assign({}, ev);
+        delete c.transit_triggers;
+        if(Array.isArray(c.strong_windows)){
+          c.strong_windows = c.strong_windows.map(w=>{
+            if(!w.triggers) return w;
+            const cw = Object.assign({}, w);
+            cw.triggers = { total: w.triggers.total,
+                            strong_total: w.triggers.strong_total };
+            return cw;
+          });
+        }
+        return c;
+      });
+    }
+    return { facts, reading: s.reading || '' };
+  }
+
+  async function startConv(en, fresh){
+    if(!chart.sig || !state.signedIn) return;
+    const d = ids(en); clearPayMarks(d); d.err.textContent = '';
+    try{
+      const r = await fetch(API + '/api/chat/start', { method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ birth: chart.birth,
+                               vedic: slotBody('vedic'), kp: slotBody('kp'),
+                               fresh: !!fresh }) });
+      if(r.status === 401){ state.signedIn = false; paintAuth(); return; }
+      const j = await r.json();
+      if(!j.ok){ d.err.textContent = j.error || 'Could not start the discussion.'; return; }
+      conv = j.conversation_id;
+      applyAccess(j);
+      d.msgs.innerHTML = '';
+      for(const m of j.messages) addMsg(en, m.role === 'user' ? 'user' : 'bot', m.content);
+      const href = API + '/api/chat/export/' + conv;
+      ids('vedic').exp.href = href; ids('kp').exp.href = href;
+      const both = chart.slots.vedic && chart.slots.kp;
+      d.live.textContent = j.messages.length
+        ? 'Continuing your earlier discussion.'
+        : (both ? 'Grounded on both your Vedic and KP charts.'
+                : 'Grounded on your ' + (chart.slots.vedic ? 'Vedic' : 'KP') + ' chart.');
+    }catch(e){ d.err.textContent = 'Could not start the discussion. Please try again.'; }
+  }
+
+  async function send(en){
+    if(busy) return;
+    const d = ids(en);
+    const text = d.input.value.trim();
+    if(!text) return;
+    if(!conv){
+      // Hold the button while the discussion opens, so a double tap cannot send
+      // the question twice and use up both free questions.
+      busy = true; d.send.disabled = true;
+      try{ await ensureOther(en); await startConv(en); }
+      finally{ busy = false; d.send.disabled = false; }
+      if(!conv) return;
+    }
+    if(outOfQuestions()){ paintAccess(); return; }
+    clearPayMarks(d);
+    d.err.textContent = ''; d.live.textContent = '';
+    const asked = addMsg(en, 'user', text); d.input.value = '';
+    const bot = addMsg(en, 'bot', ''); bot.classList.add('streaming');
+    busy = true; d.send.disabled = true; d.input.disabled = true;
+    let acc = '', finished = false, refused = false;
+    // No answer came: put the question back in the box, ready to send again.
+    const giveBack = () => { bot.remove(); asked.remove(); d.input.value = text; };
+    try{
+      const r = await fetch(API + '/api/chat/send', { method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ conversation_id: conv, text }) });
+      if(r.status === 402){
+        giveBack(); d.input.value = '';
+        applyAccess(await r.json().catch(()=>({})));
+        return;
+      }
+      if(r.status === 401){ giveBack(); state.signedIn = false; paintAuth(); return; }
+      if(!r.ok || !r.body){ refused = true; throw new Error('HTTP ' + r.status); }
+      const reader = r.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '';
+      while(true){
+        const {done, value} = await reader.read();
+        if(done) break;
+        buf += dec.decode(value, {stream:true});
+        let nl;
+        while((nl = buf.indexOf('\n')) >= 0){
+          const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+          if(!line) continue;
+          let ev; try{ ev = JSON.parse(line); }catch(e){ continue; }
+          if(ev.t === 'delta'){
+            acc += ev.x; bot.textContent = acc;
+            d.msgs.scrollTop = d.msgs.scrollHeight;
+            d.live.textContent = '… ' + acc.split(/\s+/).filter(Boolean).length + ' words';
+          } else if(ev.t === 'done'){
+            finished = true;
+            applyAccess(ev);
+            d.live.textContent = '';
+            if(ev.shortened){
+              const n = document.createElement('div');
+              n.className = 'chat-shortnote';
+              n.textContent = '(Answer shortened — you have reached your word balance.)';
+              d.msgs.appendChild(n);
+            }
+          } else if(ev.t === 'err'){ refused = true; throw new Error(ev.m || 'error'); }
+        }
+      }
+      if(!finished) throw new Error('cut off');
+    }catch(e){
+      d.live.textContent = '';
+      if(refused){
+        if(!acc) giveBack();
+        d.err.textContent = 'The reply could not be generated just now. Please try again.';
+      } else {
+        // The connection dropped, but the server finishes and saves the answer.
+        if(!acc) bot.remove();
+        d.err.textContent = 'Your connection dropped. If your question reached us, the full answer '
+          + 'is being saved: open it in a minute from "Your discussions" below.';
+        setTimeout(refreshBalance, 6000);
+      }
+    }finally{
+      bot.classList.remove('streaming');
+      busy = false; d.send.disabled = false; d.input.disabled = false;
+      if(!outOfQuestions()) d.input.focus();
+      d.msgs.scrollTop = d.msgs.scrollHeight;
+    }
+  }
+
+  async function logout(){
+    try{ await fetch(API + '/api/chat/logout', {method:'POST'}); }catch(e){}
+    state.signedIn = false; state.email = ''; state.balance = 0; state.mode = 'questions'; state.left = 0;
+    conv = null;
+    for(const en of ['vedic','kp']) ids(en).msgs.innerHTML = '';
+    paintAuth();
+  }
+
+  function fmtDate(ts){
+    try{ return new Date(ts*1000).toLocaleDateString('en-GB',
+      {day:'numeric', month:'short', year:'numeric'}); }catch(e){ return ''; }
+  }
+
+  function birthLabel(b){
+    if(!b || !b.year) return '';
+    const two = n => String(n == null ? 0 : n).padStart(2, '0');
+    let s = two(b.day)+'-'+two(b.month)+'-'+b.year+', '+two(b.hour)+':'+two(b.minute);
+    if(b.place) s += ' \u00b7 ' + b.place;
+    return s;
+  }
+
+  async function toggleHistory(en){
+    if(busy) return;
+    const d = ids(en);
+    if(d.histList.style.display !== 'none'){ d.histList.style.display = 'none'; return; }
+    d.histList.style.display = ''; d.histList.textContent = 'Loading\u2026';
+    try{
+      const r = await fetch(API + '/api/chat/conversations');
+      if(r.status === 401){ state.signedIn = false; paintAuth(); return; }
+      const j = await r.json();
+      d.histList.textContent = '';
+      const list = j.conversations || [];
+      if(!list.length){
+        const e = document.createElement('div');
+        e.className = 'chat-hist-empty';
+        e.textContent = 'No earlier discussions yet.';
+        d.histList.appendChild(e); return;
+      }
+      const label = { vedic:'Vedic', kp:'KP', combined:'Vedic + KP' };
+      for(const cv of list){
+        const item = document.createElement('div');
+        item.className = 'chat-hist-item';
+        const t = document.createElement('div');
+        t.className = 'chat-hist-title';
+        t.textContent = cv.title || 'Untitled discussion';
+        const meta = document.createElement('div');
+        meta.className = 'chat-hist-meta';
+        const bl = birthLabel(cv.birth);
+        meta.textContent = fmtDate(cv.updated_at) + ' \u00b7 ' + (label[cv.engine] || 'Chart')
+          + ' \u00b7 ' + cv.messages + ' message' + (cv.messages === 1 ? '' : 's')
+          + (bl ? ' \u00b7 ' + bl : '');
+        item.appendChild(t); item.appendChild(meta);
+        item.addEventListener('click', () => openConversation(en, cv.id));
+        d.histList.appendChild(item);
+      }
+    }catch(e){ d.histList.textContent = 'Could not load your discussions.'; }
+  }
+
+  async function openConversation(en, id){
+    if(busy) return;
+    const d = ids(en); d.err.textContent = '';
+    try{
+      const r = await fetch(API + '/api/chat/conversation/' + id);
+      if(r.status === 401){ state.signedIn = false; paintAuth(); return; }
+      const j = await r.json();
+      if(!j.ok){ d.err.textContent = j.error || 'Could not open that discussion.'; return; }
+      conv = j.conversation_id;
+      applyAccess(j);
+      d.msgs.innerHTML = '';
+      for(const m of j.messages) addMsg(en, m.role === 'user' ? 'user' : 'bot', m.content);
+      const href = API + '/api/chat/export/' + conv;
+      ids('vedic').exp.href = href; ids('kp').exp.href = href;
+      d.histList.style.display = 'none';
+      d.live.textContent = 'Viewing an earlier discussion \u2014 replies continue it, grounded on its chart.';
+    }catch(e){ d.err.textContent = 'Could not open that discussion. Please try again.'; }
+  }
+
+  async function eraseHistory(en){
+    if(busy) return;
+    const d = ids(en);
+    const ok = window.confirm(
+      'Erase all your discussions?\n\n' +
+      'This permanently deletes every discussion, along with the birth details ' +
+      'and readings saved with them. It cannot be undone.\n\n' +
+      'Your word balance, your count of free questions and your invoices are not affected.');
+    if(!ok) return;
+    d.err.classList.remove('pay');
+    d.err.textContent = 'Erasing…';
+    try{
+      const r = await fetch(API + '/api/chat/delete-history', { method:'POST' });
+      if(r.status === 401){ state.signedIn = false; paintAuth(); return; }
+      const j = await r.json().catch(()=>({}));
+      if(!(r.ok && j.ok)){
+        d.err.textContent = (j && j.error) || 'Could not erase your discussions.';
+        return;
+      }
+      d.histList.textContent = ''; d.histList.style.display = 'none';
+      conv = null;                           // the open discussion is gone too
+      for(const x of ['vedic','kp']) ids(x).msgs.textContent = '';
+      d.err.textContent = '';
+      payLive(d, j.conversations
+        ? j.conversations.toLocaleString('en-IN') + ' discussion(s) erased.'
+        : 'There were no discussions to erase.');
+    }catch(e){ d.err.textContent = 'Could not erase your discussions.'; }
+  }
+
+  async function toggleInvoices(en){
+    if(busy) return;
+    const d = ids(en);
+    if(d.invList.style.display !== 'none'){ d.invList.style.display = 'none'; return; }
+    d.invList.style.display = ''; d.invList.textContent = 'Loading\u2026';
+    try{
+      const r = await fetch(API + '/api/chat/invoices');
+      if(r.status === 401){ state.signedIn = false; paintAuth(); return; }
+      const j = await r.json();
+      d.invList.textContent = '';
+      const list = j.invoices || [];
+      if(!list.length){
+        const e = document.createElement('div');
+        e.className = 'chat-hist-empty';
+        e.textContent = 'No invoices yet \u2014 they appear here after a purchase.';
+        d.invList.appendChild(e); return;
+      }
+      for(const inv of list){
+        const meta = fmtDate(inv.date) + ' \u00b7 ' + inv.pack + ' \u2014 '
+          + inv.words.toLocaleString('en-IN') + ' words \u00b7 Rs. ' + inv.amount_rs;
+        let item, t;
+        if(inv.available){
+          item = document.createElement('a');
+          item.className = 'chat-hist-item';
+          item.href = API + '/api/chat/invoice/' + encodeURIComponent(inv.order_id) + '.pdf';
+          t = document.createElement('div');
+          t.className = 'chat-hist-title';
+          if(inv.number){
+            const s = document.createElement('span');
+            s.className = 'chat-inv-num'; s.textContent = inv.number;
+            t.appendChild(s);
+            t.appendChild(document.createTextNode(' \u2014 download PDF'));
+          } else {
+            t.textContent = 'Download invoice (PDF)';
+          }
+        } else {
+          item = document.createElement('div');
+          item.className = 'chat-hist-item';
+          t = document.createElement('div');
+          t.className = 'chat-hist-title';
+          t.textContent = 'No invoice \u2014 payment made before GST invoicing began';
+        }
+        const m = document.createElement('div');
+        m.className = 'chat-hist-meta'; m.textContent = meta;
+        item.appendChild(t); item.appendChild(m);
+        d.invList.appendChild(item);
+      }
+    }catch(e){ d.invList.textContent = 'Could not load your invoices.'; }
+  }
+
+  // ---- word packs (Razorpay) ----
+  let rzpLoader = null;
+  function loadRzp(){
+    if(window.Razorpay) return Promise.resolve();
+    if(rzpLoader) return rzpLoader;
+    rzpLoader = new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      s.onload = res;
+      s.onerror = () => { rzpLoader = null; rej(new Error('checkout load failed')); };
+      document.head.appendChild(s);
+    });
+    return rzpLoader;
+  }
+
+  async function refreshBalance(){
+    try{
+      const r = await fetch(API + '/api/chat/me');
+      if(r.ok){ const j = await r.json();
+        applyAccess(j); }
+    }catch(e){}
+  }
+
+  async function showPacks(en){
+    const d = ids(en);
+    // Members only until Razorpay goes live. The server enforces it; this just
+    // asks for the code before trying.
+    if(!(await members.ensure())) return;
+    if(!d.packs.childElementCount){
+      d.packs.textContent = 'Loading\u2026';
+      try{
+        const r = await fetch(API + '/api/chat/packs');
+        if(r.status === 401){ state.signedIn = false; paintAuth(); return; }
+        if(r.status === 403){                    // cookie cleared or code changed
+          d.packs.textContent = ''; d.packs.style.display = 'none';
+          members.forget();
+          if(await members.ensure()) return showPacks(en);
+          return;
+        }
+        const j = await r.json();
+        d.packs.textContent = '';
+        const head = document.createElement('div');
+        head.className = 'chat-packs-head';
+        head.textContent = 'Add words to continue the discussion \u2014 they never expire. '
+          + (j.gst_note || 'Prices are inclusive of GST (18%).');
+        d.packs.appendChild(head);
+        // Billing for the GST invoice, with minimal typing:
+        //   India (default)  -> one state dropdown; GSTIN sits behind a
+        //                       small "input credit" link for those who
+        //                       need it (business name appears with it)
+        //   Outside India    -> one country box; zero-rated export, so
+        //                       no state and no GSTIN
+        const bill = document.createElement('div');
+        bill.className = 'chat-billing';
+        bill.dataset.intl = j.intl ? '1' : '0';
+        const trow = document.createElement('div');
+        trow.className = 'chat-toggle-row';
+        const tIn = document.createElement('button');
+        tIn.type = 'button'; tIn.className = 'chat-toggle on';
+        tIn.textContent = 'India';
+        const tAb = document.createElement('button');
+        tAb.type = 'button'; tAb.className = 'chat-toggle';
+        tAb.textContent = 'Outside India';
+        trow.appendChild(tIn); trow.appendChild(tAb);
+        const sel = document.createElement('select');
+        sel.className = 'chat-bill-state';
+        const o0 = document.createElement('option');
+        o0.value = ''; o0.disabled = true; o0.selected = true;
+        o0.textContent = 'Billing state \u2014 required for the GST invoice';
+        sel.appendChild(o0);
+        for(const st of (j.states || [])){
+          const o = document.createElement('option');
+          o.value = st[0]; o.textContent = st[1];
+          sel.appendChild(o);
+        }
+        const cty = document.createElement('input');
+        cty.type = 'text'; cty.className = 'chat-bill-country'; cty.maxLength = 56;
+        cty.placeholder = 'Country \u2014 goes on the invoice';
+        cty.setAttribute('list', 'chatCountryList'); cty.style.display = 'none';
+        if(!el('chatCountryList')){
+          const dl = document.createElement('datalist');
+          dl.id = 'chatCountryList';
+          for(const c of ['United States','United Kingdom','United Arab Emirates',
+              'Canada','Australia','Singapore','Germany','Netherlands','New Zealand',
+              'Saudi Arabia','Qatar','Kuwait','Oman','Bahrain','Malaysia','Ireland',
+              'France','Switzerland','Sweden','Norway','Denmark','Japan','Hong Kong',
+              'South Africa','Mauritius','Sri Lanka','Nepal','Bangladesh','Thailand',
+              'Indonesia','Philippines','Italy','Spain']){
+            const o = document.createElement('option'); o.value = c;
+            dl.appendChild(o);
+          }
+          document.body.appendChild(dl);
+        }
+        const glink = document.createElement('button');
+        glink.type = 'button'; glink.className = 'chat-gstin-link';
+        glink.textContent = 'Need GST input credit? Add your GSTIN';
+        const gin = document.createElement('input');
+        gin.type = 'text'; gin.className = 'chat-bill-gstin'; gin.maxLength = 15;
+        gin.placeholder = 'GST number (optional \u2014 for input credit)';
+        gin.autocapitalize = 'characters'; gin.spellcheck = false;
+        gin.style.display = 'none';
+        const nam = document.createElement('input');
+        nam.type = 'text'; nam.className = 'chat-bill-name'; nam.maxLength = 120;
+        nam.placeholder = 'Registered business name (goes on the invoice)';
+        nam.style.display = 'none';
+        gin.addEventListener('input', () => {
+          gin.value = gin.value.toUpperCase().replace(/\s+/g, '');
+          nam.style.display = gin.value ? '' : 'none';
+        });
+        glink.addEventListener('click', () => {
+          glink.style.display = 'none'; gin.style.display = '';
+          nam.style.display = gin.value ? '' : 'none'; gin.focus();
+        });
+        const bnote = document.createElement('div');
+        bnote.className = 'chat-billing-note';
+        function setAbroad(ab){
+          bill.dataset.abroad = ab ? '1' : '0';
+          const intl = bill.dataset.intl === '1';
+          tIn.classList.toggle('on', !ab); tAb.classList.toggle('on', ab);
+          sel.style.display = ab ? 'none' : '';
+          cty.style.display = (ab && intl) ? '' : 'none';
+          if(ab){
+            glink.style.display = 'none';
+            gin.style.display = 'none'; nam.style.display = 'none';
+          } else if(gin.value){
+            glink.style.display = 'none';
+            gin.style.display = ''; nam.style.display = '';
+          } else {
+            glink.style.display = ''; gin.style.display = 'none';
+            nam.style.display = 'none';
+          }
+          bnote.textContent = ab
+            ? (intl
+               ? 'International purchases are zero-rated exports \u2014 no GST is charged. Invoices stay available any time under \u201cInvoices\u201d below.'
+               : 'International purchases are coming soon \u2014 right now we can accept payments from India only.')
+            : 'Your state decides how the GST is split on the invoice. Invoices stay available any time under \u201cInvoices\u201d below.';
+        }
+        tIn.addEventListener('click', () => setAbroad(false));
+        tAb.addEventListener('click', () => setAbroad(true));
+        bill.appendChild(trow); bill.appendChild(sel); bill.appendChild(cty);
+        bill.appendChild(glink); bill.appendChild(gin); bill.appendChild(nam);
+        bill.appendChild(bnote);
+        d.packs.appendChild(bill);
+        const b0 = j.billing || {};
+        if(b0.gstin) gin.value = b0.gstin;
+        if(b0.name) nam.value = b0.name;
+        if(b0.country) cty.value = b0.country;
+        if(b0.state && b0.state !== '96') sel.value = b0.state;
+        setAbroad(b0.state === '96' && !!j.intl);
+        for(const p of (j.packs || [])){
+          const b = document.createElement('button');
+          b.className = 'chat-pack-btn';
+          const left = document.createElement('span');
+          left.textContent = p.label + ' \u2014 ' + p.words.toLocaleString('en-IN') + ' words';
+          const right = document.createElement('span');
+          right.className = 'chat-pack-price';
+          right.textContent = 'Rs. ' + p.price_inr;
+          b.appendChild(left); b.appendChild(right);
+          b.addEventListener('click', () => buyPack(en, p.id, b));
+          d.packs.appendChild(b);
+        }
+      }catch(e){ d.packs.textContent = 'Could not load the packs. Please try again.'; }
+    }
+    d.packs.style.display = '';
+  }
+
+  function togglePacks(en){
+    const d = ids(en);
+    if(d.packs.style.display !== 'none'){ d.packs.style.display = 'none'; return; }
+    showPacks(en);
+  }
+
+  async function buyPack(en, packId, btn){
+    const d = ids(en); d.err.textContent = '';
+    const bill = d.packs.querySelector('.chat-billing');
+    const abroad = !!(bill && bill.dataset.abroad === '1');
+    const sel = d.packs.querySelector('.chat-bill-state');
+    const gin = d.packs.querySelector('.chat-bill-gstin');
+    const nam = d.packs.querySelector('.chat-bill-name');
+    const cty = d.packs.querySelector('.chat-bill-country');
+    let body;
+    if(abroad){
+      if(bill.dataset.intl !== '1'){
+        payErr(d, 'International purchases are coming soon \u2014 right now we can accept payments from India only.');
+        return;
+      }
+      const country = cty ? cty.value.trim() : '';
+      if(country.length < 2){
+        payErr(d, 'Please enter your country \u2014 it goes on the invoice.');
+        if(cty) cty.focus(); return;
+      }
+      body = { pack: packId, state: '96', country: country };
+    } else {
+      const st = sel ? sel.value : '';
+      const g  = gin ? gin.value.trim().toUpperCase() : '';
+      const nm = nam ? nam.value.trim() : '';
+      if(!st){
+        payErr(d, 'Please choose your billing state first \u2014 it goes on the GST invoice.');
+        if(sel) sel.focus(); return;
+      }
+      if(g && g.length !== 15){
+        payErr(d, 'A GST number has 15 characters \u2014 please re-check it, or leave it blank.');
+        return;
+      }
+      if(g && g.slice(0, 2) !== st){
+        payErr(d, 'That GST number belongs to a different state than the one chosen above.');
+        return;
+      }
+      body = { pack: packId, state: st, gstin: g, name: nm };
+    }
+    d.err.classList.remove('pay'); d.err.textContent = '';
+    if(btn) btn.disabled = true;
+    try{
+      const r = await fetch(API + '/api/chat/pay/order', { method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(body) });
+      if(r.status === 401){ state.signedIn = false; paintAuth(); return; }
+      const j = await r.json();
+      if(!j.ok){ d.err.textContent = j.error || 'Could not start the payment.'; return; }
+      await loadRzp();
+      const rz = new Razorpay({
+        key: j.key_id,
+        order_id: j.order_id,
+        amount: j.amount,
+        currency: j.currency,
+        name: 'Serenity',
+        description: j.pack.label + ' \u2014 ' + j.pack.words.toLocaleString('en-IN') + ' words',
+        prefill: { email: j.email },
+        theme: { color: '#d4b574' },
+        handler: resp => confirmPayment(en, resp),
+        modal: { ondismiss: () => { payLive(d, 'Payment cancelled.'); } }
+      });
+      rz.on('payment.failed', resp => {
+        const why = resp && resp.error && resp.error.description;
+        payErr(d, 'Payment failed' + (why ? ': ' + why : '. Please try again.'));
+      });
+      rz.open();
+    }catch(e){ d.err.textContent = 'Could not start the payment. Please try again.'; }
+    finally{ if(btn) btn.disabled = false; }
+  }
+
+  async function confirmPayment(en, resp){
+    const d = ids(en);
+    payLive(d, 'Confirming your payment\u2026');
+    try{
+      const r = await fetch(API + '/api/chat/pay/verify', { method:'POST',
+        headers:{'Content-Type':'application/json'}, body: JSON.stringify(resp) });
+      const j = await r.json().catch(() => ({}));
+      if(r.ok && j.ok){
+        state.mode = 'words'; applyAccess({ balance: j.balance });
+        d.packs.style.display = 'none';
+        d.err.classList.remove('pay'); d.err.textContent = '';
+        payLive(d, j.words_added.toLocaleString('en-IN') + ' words added. Thank you!');
+        if(j.invoice_number && j.order_id){
+          const a = document.createElement('a');
+          a.href = API + '/api/chat/invoice/' + encodeURIComponent(j.order_id) + '.pdf';
+          a.textContent = 'Download invoice ' + j.invoice_number;
+          d.live.appendChild(document.createTextNode(' '));
+          d.live.appendChild(a);
+        }
+      } else {
+        // The payment went through; the server webhook will credit it.
+        payLive(d, 'Payment received \u2014 your words will be credited in a moment.');
+        setTimeout(refreshBalance, 5000);
+      }
+    }catch(e){
+      payLive(d, 'Payment received \u2014 your words will be credited in a moment.');
+      setTimeout(refreshBalance, 5000);
+    }
+  }
+
+  // ---- take both charts to your own AI ----
+  // Works signed in or not. The server recomputes both charts and lays them out
+  // with instructions for the AI; only the readings on screen are sent along.
+  // The first message below is ai_export.STARTER -- change both together.
+  const AI_STARTER = 'This is my birth chart file from Serenity. Please read all of it, follow the '
+    + 'instructions in section 1, and then ask me what I would like to know.';
+
+  function buildAih(en){
+    const x = ids(en).aih;
+    x.innerHTML = `<summary><span class="aih-title">Ask as much as you like, in your own AI</span></summary>
+      <div class="aih-body">
+        <p class="aih-used" style="display:none">You have used your free questions here. You can keep going in Claude, ChatGPT, Gemini or any AI you already use.</p>
+        <p>Take both your charts with you and ask as many questions as your AI plan allows. Serenity never sees the questions you ask in your own AI.</p>
+        <div class="aih-row">
+          <button type="button" class="chat-btn aih-pdf">Download the file (PDF)</button>
+          <button type="button" class="chat-btn aih-copy">Copy as text</button>
+        </div>
+        <div class="aih-status" role="status"></div>
+        <ol>
+          <li>Download the file, or copy it as text. On a phone, copying is usually easier.</li>
+          <li>Open your AI and start a new chat:
+            <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Claude</a>,
+            <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT</a> or
+            <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Gemini</a>.</li>
+          <li>Attach the file with the + button and send the message below. If you copied the text, just paste and send it; the message is already in it.
+            <span class="aih-first"></span></li>
+        </ol>
+        <div class="aih-small">The file holds the birth details you entered, both charts, and any reading you generated here for this chart. It does not hold your email address. The AI you choose handles it under its own privacy policy and limits.</div>
+      </div>`;
+    x.querySelector('.aih-first').textContent = AI_STARTER;
+    x.querySelector('.aih-pdf').addEventListener('click', () => aiDownload(en));
+    x.querySelector('.aih-copy').addEventListener('click', () => aiCopy(en));
+  }
+
+  function aiStatus(en, msg, isErr){
+    const n = ids(en).aih.querySelector('.aih-status');
+    n.classList.toggle('err', !!isErr); n.textContent = msg || '';
+  }
+
+  function aiBody(){
+    const rd = k => (chart.slots[k] && chart.slots[k].reading) || null;
+    return JSON.stringify(Object.assign({}, chart.birth,
+      { interpret:false, vedic_reading: rd('vedic'), kp_reading: rd('kp') }));
+  }
+
+  async function aiFetch(path, body){
+    const r = await fetch(API + path, { method:'POST',
+      headers:{'Content-Type':'application/json'}, body });
+    if(!r.ok){ const e = await r.json().catch(()=>({}));
+      throw new Error(typeof e.detail === 'string' ? e.detail
+                      : 'The file could not be prepared just now. Please try again.'); }
+    return r;
+  }
+
+  async function aiDownload(en){
+    if(!chart.birth) return;
+    const b = ids(en).aih.querySelector('.aih-pdf');
+    b.disabled = true; aiStatus(en, 'Preparing your file\u2026');
+    try{
+      const r = await aiFetch('/api/report/ai', aiBody());
+      const m = (r.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(await r.blob());
+      a.download = m ? m[1] : 'Serenity-Charts-for-AI.pdf';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 60000);
+      aiStatus(en, 'Downloaded. Now attach it to a new chat in your AI.');
+    }catch(e){ aiStatus(en, e.message || 'The file could not be prepared just now.', true); }
+    finally{ b.disabled = false; }
+  }
+
+  let aiText = { key:null, text:'' };
+  async function aiGetText(){
+    const key = aiBody();
+    if(aiText.key !== key){
+      const j = await (await aiFetch('/api/report/ai-text', key)).json();
+      aiText = { key, text: j.text };
+    }
+    return aiText.text;
+  }
+
+  async function aiCopy(en){
+    if(!chart.birth) return;
+    const x = ids(en).aih, b = x.querySelector('.aih-copy');
+    const old = x.querySelector('textarea'); if(old) old.remove();
+    b.disabled = true; aiStatus(en, 'Copying\u2026');
+    let failed = null;
+    const wait = aiGetText().catch(e => { failed = e; throw e; });
+    try{
+      // Safari only allows copying if it starts at the tap itself, so the
+      // clipboard is handed a promise; other browsers accept that as well.
+      if(!(navigator.clipboard && window.ClipboardItem)) throw new Error('no clipboard');
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/plain': wait.then(t => new Blob([t], {type:'text/plain'})) })]);
+      aiStatus(en, 'Copied. Paste it into a new chat in your AI and send it.');
+    }catch(e){
+      let t = '';
+      try{ t = await wait; }catch(_){}
+      if(!t){ aiStatus(en, (failed && failed.message) || 'The text could not be prepared just now.', true); }
+      else {
+        try{ await navigator.clipboard.writeText(t);
+             aiStatus(en, 'Copied. Paste it into a new chat in your AI and send it.'); }
+        catch(_){                       // last resort: show it, already selected
+          const ta = document.createElement('textarea');
+          ta.readOnly = true; ta.value = t; ta.setAttribute('aria-label', 'Your charts as text');
+          x.querySelector('.aih-status').after(ta); ta.focus(); ta.select();
+          aiStatus(en, 'Your browser did not allow copying. The text is selected below: copy it from there.');
+        }
+      }
+    }finally{ b.disabled = false; }
+  }
+
+  function bind(en){
+    const d = ids(en);
+    d.sendCode.addEventListener('click', () => sendCode(en));
+    d.verify.addEventListener('click', () => verify(en));
+    d.email.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); sendCode(en); } });
+    d.code.addEventListener('keydown',  e => { if(e.key === 'Enter'){ e.preventDefault(); verify(en); } });
+    d.send.addEventListener('click', () => send(en));
+    d.input.addEventListener('keydown', e => {
+      if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send(en); } });
+    d.fresh.addEventListener('click', () => { if(!busy) startConv(en, true); });
+    d.buy.addEventListener('click', () => togglePacks(en));
+    d.hist.addEventListener('click', () => toggleHistory(en));
+    d.inv.addEventListener('click', () => toggleInvoices(en));
+    d.erase.addEventListener('click', () => eraseHistory(en));
+    d.logout.addEventListener('click', logout);
+  }
+  buildAih('vedic'); buildAih('kp');
+  bind('vedic'); bind('kp');
+  me();   // silent session check on page load
+  // "Buy words" is hidden while the site is free. It appears only in a browser
+  // that has entered the members code; to enter it, open the site with ?members
+  // at the end of the address. The server enforces the code in any case.
+  (async () => {
+    const show = /[?&]members\b/.test(location.search) || await members.check();
+    if(show) for(const en of ['vedic','kp']) ids(en).buy.style.display = '';
+  })();
+
+  return {
+    reveal(en, payload, facts, reading){
+      const sig = birthSig(payload);
+      if(chart.sig !== sig){                 // a different chart: reset everything
+        chart.sig = sig;
+        const b = Object.assign({}, payload); delete b.interpret;
+        chart.birth = b;
+        chart.slots = { vedic:null, kp:null };
+        conv = null;
+      }
+      chart.slots[en] = { facts, reading };
+      const d = ids(en);
+      d.card.style.display = '';
+      d.msgs.innerHTML = ''; d.err.textContent = ''; d.live.textContent = '';
+      for(const x of ['vedic','kp']) aiStatus(x, '');
+      // fetch the other system's data silently, then auto-resume if signed in
+      ensureOther(en).then(() => { if(state.signedIn) startConv(en); });
+    },
+    hide(en){
+      const d = ids(en);
+      if(d.card) d.card.style.display = 'none';
+      // chart context is kept: the same chart re-revealed resumes without refetching
+    }
+  };
+})();
+
+function setMode(m){
+  if(m === currentMode) return;
+  currentMode = m;
+  ['Vedic','Natal','Horary'].forEach(x =>
+    el('mode'+x).classList.toggle('active', m === x.toLowerCase()));
+  el('vedicCard').style.display  = m==='vedic'  ? '' : 'none';
+  el('natalCard').style.display  = m==='natal'  ? '' : 'none';
+  el('horaryCard').style.display = m==='horary' ? '' : 'none';
+  el('results').classList.remove('show');
+  el('vresults').classList.remove('show');
+  if(m==='horary'){ loadHoraryEvents(); return; }
+  // Vedic <-> KP: once a chart has been cast this session, mirror it automatically.
+  if(sessionCast) autoShow(m);
+}
+
+let _eventsLoaded = false;
+async function loadHoraryEvents(){
+  if(_eventsLoaded) return;
+  try{
+    const ev = await (await fetch('/api/events')).json();
+    const sel = el('hevent');
+    sel.innerHTML = Object.entries(ev).map(([k,v])=>`<option value="${k}">${esc(v.name)}</option>`).join('');
+    _eventsLoaded = true;
+  }catch(e){ /* leave empty */ }
+}
+
+el('horaryBtn').addEventListener('click', judgeHorary);
+async function judgeHorary(){
+  const btn = el('horaryBtn'); el('herr').textContent='';
+  const num = parseInt(el('hnum').value, 10);
+  if(!(num>=1 && num<=249)){ el('herr').textContent='Enter a number between 1 and 249.'; return; }
+  const place = el('hplace').value.trim();
+  const lat = el('hlat').value, lon = el('hlon').value, tz = el('htz').value;
+  if(!place && (lat===''||lon==='')){ el('herr').textContent='Enter a place, or latitude and longitude.'; return; }
+  const now = new Date();
+  const payload = {
+    number: num, event: el('hevent').value,
+    year: now.getFullYear(), month: now.getMonth()+1, day: now.getDate(),
+    hour: now.getHours(), minute: now.getMinutes(), second: now.getSeconds(),
+    place: place||null,
+    latitude: lat!==''?parseFloat(lat):null, longitude: lon!==''?parseFloat(lon):null,
+    tz_offset_hours: tz!==''?parseFloat(tz):null
+  };
+  btn.disabled=true; btn.innerHTML='<span class="spinner"></span>Consulting the moment…';
+  try{
+    const r = await fetch('/api/horary', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+    if(!r.ok){ const e=await r.json().catch(()=>({detail:'Error'})); throw new Error(e.detail||('HTTP '+r.status)); }
+    renderHorary(await r.json());
+  }catch(e){ el('herr').textContent = e.message||'Something went wrong.'; }
+  finally{ btn.disabled=false; btn.textContent='Judge the Question'; }
+}
+
+function renderHorary(h){
+  const v = h.verdict || '';
+  const klass = /^yes/i.test(v) ? 'yes' : /^no/i.test(v) ? 'no' : 'maybe';
+  const p = h.promise, rp = h.ruling_planets;
+  let wins = '';
+  if(h.windows && h.windows.length){
+    wins = `<div class="sec-note" style="margin:12px 0 4px">Most supported periods ahead:</div>` +
+      h.windows.map(w=>`<div class="win"><span class="dates">${w.start} → ${w.end}</span>
+        <span class="lords">${esc(w.maha)} › ${esc(w.bhukti)} › ${esc(w.antara)}</span>
+        <span class="score">${(w.score*100).toFixed(0)}%</span></div>`).join('');
+  }
+  el('horaryResult').innerHTML = `
+    <div class="verdict ${klass}">${esc(v)}</div>
+    <div class="rp-line"><b>Number ${h.number}</b> · Ascendant ${esc(h.ascendant.dms)} ${esc(h.ascendant.sign)} · Question: ${esc(h.event)}</div>
+    <div class="rp-line">Cuspal sub lord <b>${esc(p.csl)}</b> (in star of ${esc(p.csl_star_lord)}) — ${p.promised?'promises':'does not promise'} (${esc(p.strength)}); sub-lord gatekeeper ${esc(p.gatekeeper)}.</div>
+    <div class="rp-line"><b>Ruling Planets</b> ${rp.ordered.join(', ')} · day lord ${esc(rp.day_lord)} · agreement ${(h.rp_agreement.score*100).toFixed(0)}%${h.rp_agreement.agree?' (confirms)':''}</div>
+    ${wins}
+    <p class="disclaimer" style="text-align:left;margin-top:18px">Horary reflects the moment of sincere asking. Treat it as guidance for reflection, not a fixed decree.</p>`;
+  el('horaryResult').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+// ---- Place autosuggest (Photon via /api/geocode) ----
+function setupAutosuggest(inputId, listId, latId, lonId){
+  const input = el(inputId), list = el(listId);
+  let timer = null, items = [], active = -1, picked = false;
+
+  function hide(){ list.classList.remove('show'); list.innerHTML=''; active=-1; }
+  function render(){
+    if(!items.length){ list.innerHTML = '<div class="ac-empty">No matches — keep typing, or enter coordinates below.</div>'; list.classList.add('show'); return; }
+    list.innerHTML = items.map((it,i)=>{
+      const bits = it.label.split(', ');
+      const head = bits.shift();
+      const sub = bits.join(', ');
+      return `<div class="ac-item${i===active?' active':''}" data-i="${i}">${esc(head)}${sub?`<span class="ac-sub">${esc(sub)}</span>`:''}</div>`;
+    }).join('');
+    list.classList.add('show');
+    list.querySelectorAll('.ac-item').forEach(node=>{
+      node.addEventListener('mousedown', e=>{ e.preventDefault(); choose(parseInt(node.dataset.i,10)); });
+    });
+  }
+  function choose(i){
+    const it = items[i]; if(!it) return;
+    input.value = it.label;
+    if(latId) el(latId).value = it.latitude.toFixed(4);
+    if(lonId) el(lonId).value = it.longitude.toFixed(4);
+    picked = true; hide();
+  }
+  async function lookup(q){
+    try{
+      const r = await fetch('/api/geocode?q=' + encodeURIComponent(q) + '&limit=6');
+      const d = await r.json();
+      items = d.results || []; active = -1; render();
+    }catch(e){ items=[]; hide(); }
+  }
+
+  input.addEventListener('input', ()=>{
+    picked = false;
+    // typing a new place invalidates any auto-filled coordinates
+    if(latId) el(latId).value = '';
+    if(lonId) el(lonId).value = '';
+    const q = input.value.trim();
+    if(timer) clearTimeout(timer);
+    if(q.length < 3){ hide(); return; }
+    timer = setTimeout(()=>lookup(q), 280);
+  });
+  input.addEventListener('keydown', e=>{
+    if(!list.classList.contains('show')) return;
+    if(e.key==='ArrowDown'){ e.preventDefault(); active=Math.min(active+1, items.length-1); render(); }
+    else if(e.key==='ArrowUp'){ e.preventDefault(); active=Math.max(active-1, 0); render(); }
+    else if(e.key==='Enter'){ if(active>=0){ e.preventDefault(); choose(active); } }
+    else if(e.key==='Escape'){ hide(); }
+  });
+  input.addEventListener('blur', ()=> setTimeout(hide, 150));
+}
+
+setupAutosuggest('place','placeAC','lat','lon');
+setupAutosuggest('hplace','hplaceAC','hlat','hlon');
+setupAutosuggest('vplace','vplaceAC','vlat','vlon');
+
+// Page loads fresh every time (no-store); restore the visitor's birth details so
+// they don't have to re-type them. We fill both forms but do NOT auto-cast on load.
+(function(){ const b = loadBirth(); if(b){ setBirth('vedic', b); setBirth('natal', b); } })();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+Serenity
+Copyright (C) 2026 Srikanth Dindakurti
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License, version 3, as published by
+the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY. See the
+LICENSE file.
+
+The licence covers the code. It does not grant any right to use the Serenity
+name for another service.
+
+Included or required work of others
+-----------------------------------
+Swiss Ephemeris data files (ephe/*.se1) and, through the pyswisseph package,
+the Swiss Ephemeris library: used under the AGPL. The copyright notice is in
+ephe/LICENSE-swisseph.txt and must be kept with every copy.
+
+Cormorant Garamond and Spectral fonts (app/pdf_fonts/): SIL Open Font License;
+see the OFL files in that folder.

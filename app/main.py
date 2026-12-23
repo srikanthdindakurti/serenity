@@ -550,6 +550,22 @@ for _name, _kind in _IMAGES.items():
     _add_image(_name, _kind)
 
 
+# For search engines: what may be visited, and the list of pages.
+@app.api_route("/robots.txt", methods=["GET", "HEAD"], include_in_schema=False)
+def robots():
+    return Response(f"User-agent: *\nDisallow: /api/\n\nSitemap: {site_config.site_url()}/sitemap.xml\n",
+                    media_type="text/plain")
+
+
+@app.api_route("/sitemap.xml", methods=["GET", "HEAD"], include_in_schema=False)
+def sitemap():
+    pages = "".join(f"  <url><loc>{site_config.site_url()}{p}</loc></url>\n"
+                    for p in ("/", "/terms", "/privacy", "/refund"))
+    return Response('<?xml version="1.0" encoding="UTF-8"?>\n'
+                    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                    f"{pages}</urlset>\n", media_type="application/xml")
+
+
 # Legal pages at clean URLs (Razorpay activation reviews these).
 @app.get("/terms")
 def terms_page():

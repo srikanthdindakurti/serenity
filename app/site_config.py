@@ -67,8 +67,13 @@ def _values() -> dict:
             "SELLER_PHONE": phone,
             "SELLER_PHONE_LINK": re.sub(r"[^\d+]", "", phone),
             "SELLER_GSTIN": s.get("gstin", ""),
-            "SITE_URL": _env("SITE_URL", "https://serenitycorpus.com").rstrip("/"),
+            "SITE_URL": site_url(),
             "SOURCE_URL": source_url()}
+
+
+def site_url() -> str:
+    """This site's own address, without a slash at the end."""
+    return _env("SITE_URL", "https://serenitycorpus.com").rstrip("/")
 
 
 def render(path) -> str:

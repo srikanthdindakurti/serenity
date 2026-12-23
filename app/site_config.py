@@ -15,6 +15,8 @@ number and support address come from the settings file (/etc/serenity.env, see
     SELLER_PHONE             optional; footer only
     SELLER_GSTIN             15-character GST number; its first two digits are
                              the seller's state
+    SITE_URL                 the site's own address, for shared links; defaults
+                             to https://serenitycorpus.com
     SOURCE_URL               where the source code of THIS copy can be had. The
                              AGPL requires a public site to offer it; when set,
                              the footer and Terms link to it.
@@ -65,6 +67,7 @@ def _values() -> dict:
             "SELLER_PHONE": phone,
             "SELLER_PHONE_LINK": re.sub(r"[^\d+]", "", phone),
             "SELLER_GSTIN": s.get("gstin", ""),
+            "SITE_URL": _env("SITE_URL", "https://serenitycorpus.com").rstrip("/"),
             "SOURCE_URL": source_url()}
 
 

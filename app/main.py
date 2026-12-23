@@ -30,7 +30,7 @@ from typing import Optional, List
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
 
 import kp_engine as kp
@@ -528,9 +528,26 @@ _NO_STORE = {"Cache-Control": "no-cache, no-store, must-revalidate",
              "Pragma": "no-cache", "Expires": "0"}
 
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])        # some link checkers send HEAD
 def index():
     return HTMLResponse(site_config.render(STATIC_DIR / "index.html"), headers=_NO_STORE)
+
+
+# Tab icons, and the picture shown when the link is shared. Listed one by one,
+# so nothing else in static/ is ever served as a raw file.
+_IMAGES = {"favicon.ico": "image/x-icon", "favicon.svg": "image/svg+xml",
+           "apple-touch-icon.png": "image/png", "og-image.jpg": "image/jpeg"}
+
+
+def _add_image(name: str, kind: str):
+    @app.api_route(f"/{name}", methods=["GET", "HEAD"], include_in_schema=False)
+    def image():
+        return FileResponse(STATIC_DIR / name, media_type=kind,
+                            headers={"Cache-Control": "public, max-age=86400"})
+
+
+for _name, _kind in _IMAGES.items():
+    _add_image(_name, _kind)
 
 
 # Legal pages at clean URLs (Razorpay activation reviews these).

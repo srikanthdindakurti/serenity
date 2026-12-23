@@ -87,6 +87,12 @@ print("\n=== G. Ruling Planets ===")
 jd = kp.julian_day(2009,1,18,18,0,0,5.5)
 rp = rul.compute_ruling_planets(jd, 28.6139, 77.2090, "2009-01-18 18:00")
 check("RP day lord = Sun (Sunday)", rp.day_lord=="Sun")
+# The KP day runs from sunrise to sunrise. Wednesday 23 Dec 2026 = Mercury.
+for tz, la, lo, h, want in ((5.5, 28.6139, 77.2090, 0, "Mars"), (5.5, 28.6139, 77.2090, 6, "Mars"),
+                            (5.5, 28.6139, 77.2090, 8, "Mercury"), (5.5, 28.6139, 77.2090, 23, "Mercury"),
+                            (-5, 40.71, -74.01, 6, "Mars"), (-5, 40.71, -74.01, 22, "Mercury")):
+    got = kp.day_lord(kp.julian_day(2026, 12, 23, h, 10, 0, tz), la, lo)
+    check(f"day lord at {h:02d}:10, UTC{tz:+g}", got == want, got)
 check("RP ordered non-empty", len(rp.ordered) >= 4)
 check("RP has lagna + moon lords", rp.moon_star_lord in sig.ALL_PLANETS and rp.lagna_sign_lord in sig.ALL_PLANETS)
 print(f"    RP order: {rp.ordered}")

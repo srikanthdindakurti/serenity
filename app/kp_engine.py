@@ -479,24 +479,28 @@ WEEKDAY_LORD = ["Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Sun"]
 
 
 def day_lord(jd: float, latitude: float, longitude_geo: float) -> str:
-    """KP day lord. The Vedic/KP day runs from local SUNRISE, not midnight, so
-    before sunrise the previous day's lord still rules. We compute the sunrise
-    for the date of jd and shift the weekday accordingly."""
-    _setup()
-    try:
-        # Sunrise on/around this jd at the given location.
-        res = swe.rise_trans(jd - 0.5, swe.SUN, longitude_geo, latitude,
-                             0, 0, 0, rsmi=swe.CALC_RISE | swe.BIT_DISC_CENTER,
-                             flags=EPHE_FLAG)
-        sunrise_jd = res[1][0] if res and res[1] else None
-    except Exception:
-        sunrise_jd = None
+    """KP day lord. The Vedic/KP day runs from local SUNRISE to the next, so
+    before sunrise the previous weekday's lord still rules.
 
-    eff_jd = jd
-    if sunrise_jd is not None and jd < sunrise_jd:
-        eff_jd = jd - 1.0  # before sunrise -> previous weekday's lord
-    wd = swe.day_of_week(eff_jd)   # Monday=0 ... Sunday=6
-    return WEEKDAY_LORD[wd]
+    Finds the last sunrise at or before the moment and takes the weekday that
+    sunrise falls on AT THE PLACE. The weekday is read in local mean time
+    (longitude / 360 of a day from UT): sunrise is then always in the morning,
+    so the answer needs no time zone and cannot slip over midnight."""
+    _setup()
+    sunrise = None
+    t = jd - 1.5                       # the sunrise before last, or the last
+    for _ in range(4):
+        found, times = swe.rise_trans(t, swe.SUN,
+                                      swe.CALC_RISE | swe.BIT_DISC_CENTER,
+                                      (longitude_geo, latitude, 0.0),
+                                      0.0, 0.0, EPHE_FLAG)
+        if found != 0 or times[0] > jd:
+            break
+        sunrise = times[0]
+        t = sunrise + 0.1
+    # Near the poles the Sun may not rise for weeks: use the civil weekday.
+    moment = jd if sunrise is None else sunrise
+    return WEEKDAY_LORD[swe.day_of_week(moment + longitude_geo / 360.0)]
 
 
 # ----------------------------------------------------------------------------

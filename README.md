@@ -42,7 +42,8 @@ is for entertainment, education and study.
 
 ## Run it on your computer
 
-Needs Python 3.12 or newer.
+Needs Python 3.12 or newer. On Windows, `pyswisseph` has to be compiled for these
+versions, which needs the Microsoft C++ Build Tools.
 
 ```
 git clone https://github.com/srikanthdindakurti/serenity

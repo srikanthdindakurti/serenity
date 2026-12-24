@@ -814,7 +814,8 @@ def build_vedic_pdf(d: Dict[str, Any], reading: Optional[str] = None,
     # III. Planetary condition
     st += _section("III", "Planetary Condition")
     st.append(_p("Each planet weighed as a whole: its sign, house, dignity, functional role for "
-                 "this ascendant, overall condition, and a composite strength.", "note"))
+                 "this ascendant (Parashara's own list), overall condition, and a composite strength.",
+                 "note"))
     STR = (d.get("predictions") or {}).get("strength") or {}
     rows = [["Planet", "Sign", "Ho.", "Dignity", "Functional", "Condition", "Strength"]]
     for n in ORDER:
@@ -860,8 +861,7 @@ def build_vedic_pdf(d: Dict[str, Any], reading: Optional[str] = None,
             st.append(Spacer(1, 6))
             st.append(_p("Slow planets in transit, read through their own points", "sub"))
             for t in a["transit"]:
-                tone = {"good": "good", "positive": "good", "bad": "bad", "negative": "bad"}.get(
-                    t.get("tone"), "mid")
+                tone = {"favourable": "good", "difficult": "bad"}.get(t.get("tone"), "mid")
                 st.append(_p(f"{_b(t.get('planet'))} in {_b(t.get('sign'))} – your "
                              f"{_ord(t.get('house'))} house ({_x(t.get('area'))}): "
                              + _tone(f"{t.get('bindus')}/8 points, {t.get('verdict')}", tone)
@@ -879,6 +879,9 @@ def build_vedic_pdf(d: Dict[str, Any], reading: Optional[str] = None,
             t = _table(rows, [18 * mm] + [11.3 * mm] * 12 + [13 * mm],
                        highlight_rows=[len(rows) - 1])
             st.append(t)
+            st.append(_p("Two readings of the points table are in print, differing only for the Moon "
+                         "and Venus. This is Varahamihira's, as in B.V. Raman's books; Jagannatha Hora "
+                         "uses the other, so a house there can differ by a point or two.", "note"))
 
     # V. Timing
     pr = d.get("predictions") or {}

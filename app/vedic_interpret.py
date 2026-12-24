@@ -24,7 +24,7 @@ gentler than a single KP sub-lord yes/no.
 
 import os
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Dict, Any, Optional, List
 
 import vedic_engine as v
@@ -128,7 +128,8 @@ def _attach_nakshatra(planets: Dict[str, Any], chart) -> Dict[str, Any]:
 
 def build_facts(chart: v.VedicChart, birth: Dict[str, Any],
                 dasha_chain: List[Dict[str, str]],
-                predictions: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                predictions: Optional[Dict[str, Any]] = None,
+                ut: Optional[datetime] = None) -> Dict[str, Any]:
     cond = va.planet_condition(chart)
     overview = va.chart_overview(chart)
     d9 = v.compute_varga_chart(chart, "D9")
@@ -144,7 +145,7 @@ def build_facts(chart: v.VedicChart, birth: Dict[str, Any],
                                       for pl in d9["placements"]}},
         "conjunctions": v.conjunctions(chart),
         "yogas": vy.formed_yogas(chart),
-        "ashtakavarga": av.serialize(av.compute(chart)),
+        "ashtakavarga": av.serialize(av.compute(chart), ut or vp.utc_now()),
         "current_dasha": dasha_chain,
         "predictions": predictions or {},
     }
@@ -249,9 +250,9 @@ def _template_narrative(f: Dict[str, Any]) -> str:
         tr = pr.get("transits", {})
         if tr:
             ss = (f"Sade Sati ({tr['sade_sati_phase']} phase)" if tr.get("sade_sati")
-                  else f"Saturn {tr['saturn_from_moon']}th from Moon")
+                  else f"Saturn {vp._ord(tr['saturn_from_moon'])} from Moon")
             L.append(f"  Transits ({tr['date']}): {ss}; Jupiter in {tr['jupiter_sign']} "
-                     f"({tr['jupiter_from_moon']}th from Moon)."
+                     f"({vp._ord(tr['jupiter_from_moon'])} from Moon)."
                      + (f" Double-transit on houses {tr['double_transit_houses']}."
                         if tr.get("double_transit_houses") else ""))
     L.append("")
@@ -272,9 +273,13 @@ def analyze(year, month, day, hour, minute, second, tz_offset, lat, lon,
     birth_dt = datetime(year, month, day, hour, minute, second)
     birth = {"date": kp_text.birth_moment(birth_dt), "place": place,
              "lat": lat, "lon": lon, "tz_offset": tz_offset, "gender": gender}
-    dasha_chain = current_dasha(chart, birth_dt)
-    predictions = vp.predict(chart, birth_dt)
-    facts = build_facts(chart, birth, dasha_chain, predictions)   # full, returned to the UI
+    # Dasha dates are in the birthplace's clock, so "now" must be too (the KP
+    # side does the same). The transits need the same moment in universal time.
+    ut = vp.utc_now()
+    now = ut + timedelta(hours=tz_offset)
+    dasha_chain = current_dasha(chart, birth_dt, now)
+    predictions = vp.predict(chart, birth_dt, now, ut)
+    facts = build_facts(chart, birth, dasha_chain, predictions, ut)   # full, returned to the UI
     # When the caller only wants the computed data (reading=False), skip the LLM call
     # entirely -- no token cost. The narrative is generated on demand in a second call.
     if not reading:

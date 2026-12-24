@@ -19,7 +19,8 @@ is for entertainment, education and study.
 - For each cusp, how exact the birth time must be
 
 **Vedic**
-- Whole-sign houses, dignities, functional nature by lagna, combustion, Navamsa
+- Whole-sign houses, dignities by degree, Parashara's list of good and bad planets
+  for each lagna, combustion, Navamsa
 - Yogas, Ashtakavarga, a composite strength score, graded dasha periods and transits
 
 **Around the charts**
@@ -40,9 +41,19 @@ is for entertainment, education and study.
   [kp-astrology](https://github.com/srikanthdindakurti/kp-astrology) package. It
   follows Krishnamurti's own method and reproduces examples printed in his
   Readers; the package's README lists them, with the few choices that are ours.
+- The Vedic side follows the Brihat Parashara Hora Shastra. On 800 random births
+  its positions, nakshatras, nine divisional charts, dasha dates, aspects and
+  friendships all agreed with
+  [PyJHora](https://github.com/naturalstupid/PyJHora), a package that follows
+  Jagannatha Hora, once both used the same settings.
+- Two readings of the Ashtakavarga table are in print. They differ in four of 56
+  rows, for the Moon and Venus. Serenity uses Varahamihira's, the one in B.V.
+  Raman's books; Jagannatha Hora uses the other, so a house total there can
+  differ by a point or two.
 - The `validate_*.py` scripts compare the engine with separately written
   reference calculations: the sub-lord table and dashas in exact fractions, the
-  Placidus cusps by an independent construction.
+  Placidus cusps by an independent construction, and every Vedic rule written out
+  again from the texts.
 - What cannot be checked this way: the scores given to periods and planets.
   They are judgement-based blends of classical factors, not classical values.
 

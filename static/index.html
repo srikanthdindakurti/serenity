@@ -635,14 +635,14 @@
 
     <div class="card">
       <div class="sec-title"><span class="num">III</span>Planetary Condition</div>
-      <div class="sec-note">Each planet weighed as a whole: its sign, house, dignity, functional role for this ascendant, overall condition, and a composite strength (dignity, Navamsa/vargottama, directional Dig Bala, avastha, motion and aspects).</div>
+      <div class="sec-note">Each planet weighed as a whole: its sign, house, dignity, functional role for this ascendant (Parashara’s own list), overall condition, and a composite strength (dignity, Navamsa/vargottama, directional Dig Bala, avastha, motion and aspects).</div>
       <div class="tablewrap"><table id="vPlanetTable"></table></div>
       <details><summary>Detailed condition of each planet</summary><div style="margin-top:10px" id="vPlanetDetail"></div></details>
     </div>
 
     <div class="card" id="vAshtakavargaCard">
       <div class="sec-title"><span class="num">IV</span>Ashtakavarga — strength of each life area</div>
-      <div class="sec-note">A classical points system (0–8 from each of eight sources) scoring how much support each area of life carries. About 28 points per house is average — more means matters there tend to flow more easily; fewer means the area rewards conscious, deliberate effort. The dotted line marks the average.</div>
+      <div class="sec-note">A classical points system scoring how much support each area of life carries. Each of the seven planets earns 0 to 8 points in a house, one from each of eight sources. About 28 points per house is average — more means matters there tend to flow more easily; fewer means the area rewards conscious, deliberate effort. The dotted line marks the average.</div>
       <div id="vAvTakeaway" class="av-takeaway"></div>
       <div id="vAvBars" class="av-bars"></div>
       <div class="av-block">
@@ -650,7 +650,7 @@
         <div id="vAvTransit"></div>
       </div>
       <details><summary>Full bindu grid — each planet's points by house</summary>
-        <div class="sec-note" style="margin:8px 0">Each cell is that planet's own bindus (0–8) in the sign occupying that house; the SAV row is their sum — the bars above. Higher is stronger.</div>
+        <div class="sec-note" style="margin:8px 0">Each cell is that planet's own bindus (0–8) in the sign occupying that house; the SAV row is their sum — the bars above. Higher is stronger. Two readings of the points table are in print, differing only for the Moon and Venus: this is Varahamihira’s, as in B.V. Raman’s books. Jagannatha Hora uses the other, so a house there can differ by a point or two.</div>
         <div class="tablewrap"><table id="vAvGrid"></table></div>
       </details>
     </div>
@@ -1690,10 +1690,10 @@ function renderVedic(d){
   if(tr){
     const ss = tr.sade_sati
       ? `<b style="color:var(--partial)">Sade Sati</b> — ${esc(tr.sade_sati_phase)} phase`
-      : `Saturn ${tr.saturn_from_moon}th from the Moon`;
+      : `Saturn ${ordn(tr.saturn_from_moon)} from the Moon`;
     el('vTransits').innerHTML =
       `<div class="rp-line">${ss} · Saturn now in ${esc(tr.saturn_sign)}</div>` +
-      `<div class="rp-line">Jupiter in ${esc(tr.jupiter_sign)} (${tr.jupiter_from_moon}th from the Moon)</div>` +
+      `<div class="rp-line">Jupiter in ${esc(tr.jupiter_sign)} (${ordn(tr.jupiter_from_moon)} from the Moon)</div>` +
       ((tr.double_transit_houses||[]).length
         ? `<div class="rp-line"><b>Double transit</b> currently activating house(s) ${tr.double_transit_houses.join(', ')}</div>` : '') +
       `<div class="hint">As of ${esc(tr.date)}</div>`;

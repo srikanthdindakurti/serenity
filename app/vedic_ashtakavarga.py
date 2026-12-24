@@ -1,9 +1,9 @@
 """
 Serenity — Ashtakavarga (additive, Phase 6 of the Vedic refinements).
 
-The points-based strength system of Parashari jyotish. Every one of the seven
-classical planets contributes "bindus" (benefic points) to each sign, counted
-from eight reference points (the seven planets + the Ascendant), using fixed
+The points-based strength system of Parashari jyotish. Each of the seven
+classical planets collects "bindus" (benefic points) in the signs, counted from
+eight reference points (the seven planets + the Ascendant), using fixed
 classical rule-tables.
 
   - Bhinnashtakavarga (BAV): one planet's points in each of the 12 signs.
@@ -23,7 +23,7 @@ ship silently.
 """
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, List, Optional
 import swisseph as swe
 import vedic_engine as v
@@ -37,9 +37,23 @@ _BAV_TOTAL = {"Sun": 48, "Moon": 49, "Mars": 39, "Mercury": 54,
               "Jupiter": 56, "Venus": 52, "Saturn": 39}
 
 # ---------------------------------------------------------------------------
-# Standard Parashari benefic-place tables.
-# BENEFIC_PLACES[contributor][reference] = houses (counted FROM the reference,
-# its own sign = house 1) that receive a bindu.
+# The benefic-place tables.
+# BENEFIC_PLACES[planet][reference] = houses (counted FROM the reference, its
+# own sign = house 1) that receive a bindu in that planet's Ashtakavarga.
+#
+# Two readings of these tables are in print. They agree in 52 of the 56 rows
+# and in every total, and differ in four rows:
+#
+#                         here                    the other reading
+#   Moon  from Moon       1 3 6 7 10 11           1 3 6 7 9 10 11
+#   Moon  from Mars       2 3 5 6 9 10 11         2 3 5 6 10 11
+#   Moon  from Jupiter    1 4 7 8 10 11 12        1 2 4 7 8 10 11
+#   Venus from Mars       3 5 6 9 11 12           3 4 6 9 11 12
+#
+# The one here is Varahamihira's. It is also the one printed by B.V. Raman and
+# in M.S. Mehta and K.N. Rao's Ashtakavarga book. The other is taken from the
+# verses of BPHS ch. 66 and is Jagannatha Hora's default, so a house total can
+# differ from Jagannatha Hora by a point or two.
 # ---------------------------------------------------------------------------
 BENEFIC_PLACES: Dict[str, Dict[str, List[int]]] = {
     "Sun": {
@@ -144,9 +158,9 @@ def compute(chart) -> Ashtakavarga:
     bav_sign: Dict[str, List[int]] = {p: [0] * 12 for p in CLASSICAL}
     ref_sign = {r: _sign_idx(chart, r) for r in REFS}
 
-    for contributor in CLASSICAL:
-        table = BENEFIC_PLACES[contributor]
-        row = bav_sign[contributor]
+    for planet in CLASSICAL:
+        table = BENEFIC_PLACES[planet]
+        row = bav_sign[planet]
         for ref in REFS:
             base = ref_sign[ref]
             for house in table[ref]:
@@ -213,6 +227,7 @@ _PACE = {"Saturn": "about 2.5 years in a sign", "Jupiter": "about 1 year in a si
 
 
 def _transit_signs(when: datetime) -> Dict[str, int]:
+    """Signs of the planets at `when`, in universal time."""
     jd = kp.julian_day(when.year, when.month, when.day, when.hour, when.minute, when.second, 0.0)
     swe.set_sid_mode(swe.SIDM_LAHIRI)
     flags = swe.FLG_SIDEREAL | swe.FLG_SPEED | swe.FLG_SWIEPH | swe.FLG_TRUEPOS
@@ -224,7 +239,7 @@ def _transit_signs(when: datetime) -> Dict[str, int]:
 
 
 def transit_overlay(av: Ashtakavarga, when: Optional[datetime] = None) -> List[Dict]:
-    when = when or datetime.now()
+    when = when or datetime.now(timezone.utc).replace(tzinfo=None)
     ts = _transit_signs(when)
     lag = av.lagna_sign_idx
     out = []

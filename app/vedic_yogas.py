@@ -64,6 +64,15 @@ def _houses_of_lord(chart: v.VedicChart, planet: str) -> List[int]:
                   for s, lord in enumerate(v.SIGN_LORDS) if lord == planet)
 
 
+def _ords(houses) -> str:
+    """[4, 7] -> "4th and 7th"."""
+    return " and ".join(_ord(h) for h in sorted(houses))
+
+
+def _kendra_from(sign_idx: int, ref_sign_idx: int) -> bool:
+    return (((sign_idx - ref_sign_idx) % 12) + 1) in KENDRAS
+
+
 def _aspect_pairs(chart: v.VedicChart) -> Set[Tuple[str, str]]:
     """Set of (aspector, aspected) ordered pairs by graha drishti."""
     pairs = set()
@@ -120,11 +129,12 @@ def pancha_mahapurusha(chart: v.VedicChart) -> List[Yoga]:
         in_kendra = p.house in KENDRAS
         formed = (own or exalted) and in_kendra
         if formed:
-            dig = "exalted" if exalted else "own sign"
+            dig = {"exalted": "exaltation", "moolatrikona": "moolatrikona"}.get(
+                va.dignity_of(chart, planet), "its own sign")
             out.append(Yoga(
                 name=f"{yname} Yoga (Pancha Mahapurusha)", category="mahapurusha",
                 formed=True, planets=[planet], houses=[p.house],
-                rule=f"{planet} in {dig} ({p.sign}) in a kendra ({p.house}th)",
+                rule=f"{planet} in {dig} ({p.sign}) in a kendra (the {_ord(p.house)} house)",
                 note="A great-person yoga: strengthens the qualities of this planet."))
     return out
 
@@ -170,7 +180,8 @@ def raja_yogas(chart: v.VedicChart) -> List[Yoga]:
             out.append(Yoga(
                 name="Raja Yoga (yogakaraka)", category="raja", formed=True,
                 planets=[planet], houses=[p.house],
-                rule=f"{planet} rules both a kendra and a trikona ({role.owned_houses})",
+                rule=f"{planet} rules both a kendra and a trikona "
+                     f"(the {_ords(role.owned_houses)})",
                 note="A single-planet raja-yoga giver."))
 
     # Association between a (different) kendra lord and trikona lord.
@@ -184,13 +195,13 @@ def raja_yogas(chart: v.VedicChart) -> List[Yoga]:
             mode = _associated(chart, pairs, kl, tl)
             if mode:
                 seen.add(key)
-                kh = _houses_of_lord(chart, kl)
-                th = _houses_of_lord(chart, tl)
+                kh = _ords(set(_houses_of_lord(chart, kl)) & KENDRAS)
+                th = _ords(set(_houses_of_lord(chart, tl)) & TRIKONAS)
                 out.append(Yoga(
                     name="Raja Yoga", category="raja", formed=True,
                     planets=[kl, tl], houses=sorted(set([_p(chart, kl).house, _p(chart, tl).house])),
-                    rule=f"{kl} (kendra lord of {kh}) and {tl} (trikona lord of {th}) "
-                         f"in {mode}",
+                    rule=f"{kl} (lord of the {kh}, kendra) and {tl} "
+                         f"(lord of the {th}, trikona) in {mode}",
                     note="Association of a quadrant lord and a trine lord."))
     if not out:
         out.append(Yoga(name="Raja Yoga", category="raja", formed=False, planets=[],
@@ -225,8 +236,8 @@ def dhana_yogas(chart: v.VedicChart) -> List[Yoga]:
             mode = _associated(chart, pairs, a, b)
             if mode:
                 seen.add(tuple(sorted((a, b))))
-                desc_a = f"{a} (lord of {sorted(set(_houses_of_lord(chart, a)))})"
-                desc_b = f"{b} (lord of {sorted(set(_houses_of_lord(chart, b)))})"
+                desc_a = f"{a} (lord of the {_ords(_houses_of_lord(chart, a))})"
+                desc_b = f"{b} (lord of the {_ords(_houses_of_lord(chart, b))})"
                 out.append(Yoga(
                     name="Dhana Yoga", category="dhana", formed=True, planets=[a, b],
                     houses=sorted(set([_p(chart, a).house, _p(chart, b).house])),
@@ -239,7 +250,7 @@ def dhana_yogas(chart: v.VedicChart) -> List[Yoga]:
         if placed in _DHANA_HOUSES and placed != h:
             out.append(Yoga(
                 name="Dhana placement", category="dhana", formed=True, planets=[lord],
-                houses=[placed], rule=f"{lord} (lord of {_ord(h)}) placed in the {_ord(placed)}",
+                houses=[placed], rule=f"{lord} (lord of the {_ord(h)}) placed in the {_ord(placed)}",
                 note="Supportive wealth placement."))
     if not out:
         out.append(Yoga(name="Dhana Yoga", category="dhana", formed=False, planets=[],
@@ -265,18 +276,22 @@ def neecha_bhanga(chart: v.VedicChart) -> List[Yoga]:
         dispositor = v.SIGN_LORDS[debil_sign]
         exalt_planet = next((pl for pl, sgn in v.EXALTATION.items() if sgn == debil_sign), None)
         conds = []
-        # (a) dispositor in a kendra from lagna or Moon
+        # (a) dispositor in a kendra from lagna or Moon (Phaladeepika 7.26)
         disp = _p(chart, dispositor) if dispositor not in ("Rahu", "Ketu") else None
         if disp:
             if disp.house in KENDRAS:
                 conds.append(f"dispositor {dispositor} in a kendra from lagna")
-            if (((disp.sign_idx - moon.sign_idx) % 12) + 1) in KENDRAS:
+            if _kendra_from(disp.sign_idx, moon.sign_idx):
                 conds.append(f"dispositor {dispositor} in a kendra from the Moon")
-        # (b) the exaltation-ruler of that sign in a kendra
-        if exalt_planet:
+        # (b) the planet exalted in that sign, in a kendra from lagna or Moon.
+        # The verse counts both from either; the Moon was missing here. In
+        # Virgo the two are the same planet, Mercury, already named above.
+        if exalt_planet and exalt_planet != dispositor:
             ep = _p(chart, exalt_planet)
             if ep.house in KENDRAS:
-                conds.append(f"{exalt_planet} (exalts in {p.sign}) in a kendra from lagna")
+                conds.append(f"{exalt_planet} (exalted in {p.sign}) in a kendra from lagna")
+            if _kendra_from(ep.sign_idx, moon.sign_idx):
+                conds.append(f"{exalt_planet} (exalted in {p.sign}) in a kendra from the Moon")
         # (c) debilitated planet conjunct OR aspected by its dispositor.
         # The aspect half of this condition was described here but never
         # tested; _aspect_pairs already provides it.
@@ -299,34 +314,38 @@ def neecha_bhanga(chart: v.VedicChart) -> List[Yoga]:
 # ---------------------------------------------------------------------------
 
 def arishta(chart: v.VedicChart) -> List[Yoga]:
+    """Kemadruma: the Moon stands alone.
+
+    BPHS 37.11-13 asks for all of this together: apart from the Sun, no planet
+    with the Moon and none in the 2nd or 12th from her; and apart from the
+    Moon, no planet in a kendra from the LAGNA. A planet in a kendra from the
+    Moon is a further cancellation that is widely taught, and is honoured too.
+    The Sun does not count near the Moon (his distance from her is the lunar
+    month, not company) but does count in a kendra from the lagna. The nodes
+    are not counted."""
     moon = _p(chart, "Moon")
     msign = moon.sign_idx
-    # Planets in the 2nd and 12th from the Moon. The Sun is excluded along
-    # with the nodes: the classical rule counts planets OTHER than the Sun,
-    # since the Sun's proximity to the Moon is a function of the lunar month
-    # rather than of company. The Sun used to be counted here, which made the
-    # yoga harder to form than the rule intends (3.8% of charts against 5.8%).
-    second = (msign + 1) % 12
-    twelfth = (msign - 1) % 12
-    others = [p for p in chart.planets
-              if p.name not in ("Moon", "Sun", "Rahu", "Ketu")]
-    in_2_or_12 = any(p.sign_idx in (second, twelfth) for p in others)
+    planets = [p for p in chart.planets if p.name not in ("Moon", "Rahu", "Ketu")]
+    others = [p for p in planets if p.name != "Sun"]
     conj_moon = any(p.sign_idx == msign for p in others)
-    # cancellation: planet in 2/12 from Moon, OR conjunct Moon, OR a planet in a kendra from Moon
-    kendra_from_moon = any((((p.sign_idx - msign) % 12) + 1) in KENDRAS for p in others)
-    cancelled = in_2_or_12 or conj_moon or kendra_from_moon
-    formed = not cancelled
+    in_2_or_12 = any((p.sign_idx - msign) % 12 in (1, 11) for p in others)
+    kendra_from_lagna = any(p.house in KENDRAS for p in planets)
+    kendra_from_moon = any(_kendra_from(p.sign_idx, msign) for p in others)
     reasons = []
     if conj_moon:
         reasons.append("a planet is conjoined with the Moon")
     if in_2_or_12:
         reasons.append("a planet occupies the 2nd or 12th from the Moon")
+    if kendra_from_lagna:
+        reasons.append("a planet sits in a kendra from the lagna")
     if kendra_from_moon:
         reasons.append("a planet sits in a kendra from the Moon")
+    formed = not reasons
     return [Yoga(
         name="Kemadruma Yoga", category="arishta", formed=formed,
         planets=["Moon"], houses=[moon.house],
-        rule="Moon isolated (no planet adjacent or in kendra to it)" if formed
+        rule="Moon isolated (no planet beside it, and none in a kendra from the lagna "
+             "or from the Moon)" if formed
              else "not present - " + "; ".join(reasons),
         note="" if formed else "The classical isolation is cancelled here.")]
 

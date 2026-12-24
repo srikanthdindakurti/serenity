@@ -23,7 +23,7 @@ already-validated Vimshottari builder (kp_dasha) with the LAHIRI Moon.
 """
 
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 from dataclasses import dataclass
 from typing import List, Dict, Tuple, Optional
 
@@ -48,7 +48,7 @@ _ELEVATING_YOGA_CATS = {"mahapurusha", "raja", "neecha-bhanga", "benefic"}
 
 
 def _elevating_participants(yoga_info: List[Dict]) -> set:
-    """Planets that take part in a formed elevating yoga (raja/dhana/etc.)."""
+    """Planets that take part in a formed elevating yoga."""
     out = set()
     for y in yoga_info:
         if y.get("category") in _ELEVATING_YOGA_CATS:
@@ -111,7 +111,9 @@ def _houses_aspected(chart, planet) -> List[int]:
 
 
 def _relationship(chart, a, b) -> str:
-    if a in ("Rahu", "Ketu") or b in ("Rahu", "Ketu"):
+    # A planet's own sub-period (Venus-Venus) has no second lord to befriend.
+    # Without the first test it came out as its own enemy.
+    if a == b or a in ("Rahu", "Ketu") or b in ("Rahu", "Ketu"):
         return "neutral"
     return va._compound(va._natural_relation(a, b), va._temporal_relation(chart, a, b))
 
@@ -130,10 +132,11 @@ def lord_portfolio(chart, cond, planet) -> Dict:
         disp = v.SIGN_LORDS[p.sign_idx]
         owned = _houses_owned(chart, disp)
     activated = sorted(set(owned) | {occupied} | set(aspected))
-    themes = [f"{_ord(h)} ({HOUSE_THEME[h]})" for h in sorted(set(owned) | {occupied})]
+    theme_houses = sorted(set(owned) | {occupied})
+    themes = [f"{_ord(h)} ({HOUSE_THEME[h]})" for h in theme_houses]
     return {
         "planet": planet, "owned": owned, "occupied": occupied, "aspected": aspected,
-        "activated_houses": activated, "themes": themes,
+        "activated_houses": activated, "theme_houses": theme_houses, "themes": themes,
         "karaka": KARAKA.get(planet, ""), "condition": cond[planet].grade,
         "dignity": cond[planet].dignity, "functional": cond[planet].functional_tags,
     }
@@ -221,7 +224,8 @@ def assess_period(chart, cond, maha: str, antar: str,
     if rel in ("great friend", "friend"):
         score += 1; factors.append(f"the two lords are {rel}s (harmonious) {+1:+d}")
     elif rel in ("enemy", "great enemy"):
-        score -= 1; factors.append(f"the two lords are {rel}s (friction) {-1:+d}")
+        score -= 1; factors.append(
+            f"the two lords are {rel.replace('enemy', 'enemies')} (friction) {-1:+d}")
 
     # mutual 6/8/12 position is classically difficult
     if maha != antar:
@@ -263,7 +267,9 @@ def assess_period(chart, cond, maha: str, antar: str,
 
     yl = sorted({l for l in (maha, antar) if l in elevating})
     if yl:
-        score += 1; factors.append(f"{' & '.join(yl)} take part in a benefic yoga (Raja/Dhana/etc.) (+1)")
+        score += 1; factors.append(
+            f"{' and '.join(yl)} take{'s' if len(yl) == 1 else ''} part in a Raja, Mahapurusha, "
+            "Gaja-Kesari or Neecha-bhanga yoga (+1)")
 
     bh = _bhava_strength(chart, strengths, core)
     if bh >= 1:
@@ -279,8 +285,11 @@ def assess_period(chart, cond, maha: str, antar: str,
     else:
         grade = "mixed"
 
-    themes = sorted(set(pm["themes"]) | set(pa["themes"]))
-    summary = (f"{maha}-{antar}: emphasis on {', '.join(t.split(' (')[0] for t in themes[:5])}. "
+    # In house order. They used to be sorted as text ("10th" before "1st") and
+    # cut to five, which dropped a house from the summary by accident.
+    houses = sorted(set(pm["theme_houses"]) | set(pa["theme_houses"]))
+    themes = [f"{_ord(h)} ({HOUSE_THEME[h]})" for h in houses]
+    summary = (f"{maha}-{antar}: emphasis on the {', '.join(_ord(h) for h in houses)}. "
                f"{maha} brings {pm['karaka']}; {antar} brings {pa['karaka']}. "
                f"Overall tendency: {grade}.")
     return PeriodAssessment(maha=maha, antar=antar, grade=grade,
@@ -337,8 +346,8 @@ def upcoming_periods(chart, birth_dt: datetime, n: int = 8,
 # Gochara (transits)
 # ---------------------------------------------------------------------------
 
-def _transit_signs(when: Optional[datetime] = None) -> Dict[str, int]:
-    when = when or datetime.utcnow()
+def _transit_signs(when: datetime) -> Dict[str, int]:
+    """Signs of the planets at `when`, in universal time."""
     jd = kp.julian_day(when.year, when.month, when.day, when.hour, when.minute, when.second, 0.0)
     swe.set_sid_mode(swe.SIDM_LAHIRI)
     flags = swe.FLG_SIDEREAL | swe.FLG_SPEED | swe.FLG_SWIEPH | swe.FLG_TRUEPOS
@@ -350,9 +359,17 @@ def _transit_signs(when: Optional[datetime] = None) -> Dict[str, int]:
     return out
 
 
-def transit_context(chart, when: Optional[datetime] = None) -> Dict:
-    when = when or datetime.now()
-    ts = _transit_signs(when)
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def transit_context(chart, when: Optional[datetime] = None,
+                    ut: Optional[datetime] = None) -> Dict:
+    """`when` is the date to print (the birthplace's clock), `ut` the same
+    moment in universal time, for the sky."""
+    ut = ut or when or utc_now()
+    when = when or ut
+    ts = _transit_signs(ut)
     moon_sign = _p(chart, "Moon").sign_idx
     lagna = chart.lagna_sign_idx
 
@@ -365,7 +382,7 @@ def transit_context(chart, when: Optional[datetime] = None) -> Dict:
     sade_sati = sat_m in (12, 1, 2)
     phase = {12: "first (rising)", 1: "peak", 2: "setting"}.get(sat_m) if sade_sati else None
     ashtama = sat_m == 8
-    kantaka = sat_m in (4, 8)
+    kantaka = sat_m in (4, 7, 10)         # the kendras from the Moon
 
     # double transit: houses (from lagna) occupied or aspected by BOTH Jupiter & Saturn
     def occ_asp(sign, asp_offsets):
@@ -393,7 +410,10 @@ def transit_context(chart, when: Optional[datetime] = None) -> Dict:
 # Assemble
 # ---------------------------------------------------------------------------
 
-def predict(chart, birth_dt: datetime, when: Optional[datetime] = None) -> Dict:
+def predict(chart, birth_dt: datetime, when: Optional[datetime] = None,
+            ut: Optional[datetime] = None) -> Dict:
+    """`when`: now, by the birthplace's clock (the dasha dates are in it).
+    `ut`: the same moment in universal time, for the transits."""
     when = when or datetime.now()
     cond = va.planet_condition(chart)
     strengths = vs.planetary_strength(chart, cond)
@@ -418,7 +438,7 @@ def predict(chart, birth_dt: datetime, when: Optional[datetime] = None) -> Dict:
             "factors": cur_assess.factors, "summary": cur_assess.summary},
         "timeline": timeline,
         "full_dasha": full_dasha(chart, birth_dt, cond=cond, when=when),
-        "transits": transit_context(chart, when),
+        "transits": transit_context(chart, when, ut),
         "strength": vs.serialize_strength(strengths),
     }
 
@@ -444,10 +464,10 @@ if __name__ == "__main__":
 
     tr = out["transits"]
     print("\nTRANSITS (", tr["date"], "):")
-    print(f"  Saturn in {tr['saturn_sign']} ({tr['saturn_from_moon']}th from Moon)"
+    print(f"  Saturn in {tr['saturn_sign']} ({_ord(tr['saturn_from_moon'])} from Moon)"
           f"  Sade Sati: {tr['sade_sati']} {tr['sade_sati_phase'] or ''}"
           f"  Ashtama: {tr['ashtama_shani']}")
-    print(f"  Jupiter in {tr['jupiter_sign']} ({tr['jupiter_from_moon']}th from Moon)")
+    print(f"  Jupiter in {tr['jupiter_sign']} ({_ord(tr['jupiter_from_moon'])} from Moon)")
     print(f"  Double-transit active houses: {tr['double_transit_houses']}")
 
     # sanity: the current period must be the table row that contains today

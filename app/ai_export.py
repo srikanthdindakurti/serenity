@@ -150,7 +150,8 @@ def _vedic_blocks(d: Dict[str, Any]) -> List[Block]:
     if summ:
         out += [("h2", "Ashtakavarga (support of each life area, in points)"),
                 ("p", f"Total {_s(av.get('grand_total'))}; the average house has "
-                      f"{_s(summ.get('average'))} points.")]
+                      f"{_s(summ.get('average'))} points. The table is Varahamihira's, as printed by "
+                      "B.V. Raman; Jagannatha Hora uses another reading for the Moon and Venus.")]
         for h in summ.get("houses") or []:
             out.append(("li", f"House {_s(h.get('house'))} ({_s(h.get('sign'))}), {_s(h.get('area'))}: "
                               f"{_s(h.get('sav'))} points, {_s(h.get('tier'))}"))

@@ -28,10 +28,11 @@ CONVENTIONS (mainstream Parashari; change here if your school differs):
     Jupiter also 5 & 9, Saturn also 3 & 10. Nodes: 7th only (the 5/9 school is
     noted but not assumed). All by whole-sign/house count.
 
-VALIDATION GATE: every output of this module (D1 positions AND each varga) must
-be matched against Jagannatha Hora on Lahiri before any interpretation is
-trusted. See the Vedic validation checklist. Nothing here is certified by
-inspection alone; the divisional rules in particular must be diffed per-chart.
+HOW IT IS CHECKED: validate_vedic.py compares this module and the analysis
+layers with separately written references. On 24 Dec 2026 it was also compared
+with PyJHora 5.0.8, an open-source package that follows Jagannatha Hora, on
+800 random charts: every position, nakshatra, pada, retrograde flag, dasha date
+and divisional placement agreed once both used the same settings.
 """
 
 import swisseph as swe
@@ -87,6 +88,14 @@ def _norm(x: float) -> float:
     return x % 360.0
 
 
+def _at(lon: float) -> float:
+    """The longitude every table lookup uses. An angle that belongs ON a
+    boundary often becomes a float a hair below it. kp_engine allows for that
+    when it names the nakshatra and pada, so the signs, houses and divisional
+    charts here must allow for the same hair, or the two could disagree."""
+    return _norm(lon + kp._HAIR)
+
+
 # ---------------------------------------------------------------------------
 # Whole-sign houses
 # ---------------------------------------------------------------------------
@@ -105,80 +114,70 @@ def whole_sign_house(planet_sign_idx: int, lagna_sign_idx: int) -> int:
 # (0..11) using the classical Parashari rule for that division. Isolated, one
 # rule per function, so a rule can be corrected/added without touching the rest.
 #
-# Phase 1 ships only the divisions whose rules are universally agreed and
-# unambiguous. The higher / source-variant divisions (D20, D24, D27, D30, D40,
-# D45, D60) are intentionally deferred: their starting-sign or unequal-segment
-# rules vary by source, and shipping one I cannot certify would violate the
-# no-mistakes requirement. They get added one at a time, each diffed against
-# JHora for your tradition.
+# Only divisions whose rules are agreed are here. The others (D20, D24, D27,
+# D30, D40, D45, D60) are left out on purpose: their starting signs or unequal
+# parts vary by source. validate_vedic.py checks these in exact fractions.
 
-def _seg(within: float, size: float) -> int:
-    """Index of the segment of given size (deg) that `within` falls in."""
-    return int(within // size)
+def _sign_part(lon: float, n: int) -> Tuple[int, int]:
+    """(sign, part) when the sign is cut into n equal parts, both from 0."""
+    at = _at(lon)
+    return int(at // 30), int(at % 30 * n // 30)
 
 
 def varga_D1(lon: float) -> int:                       # Rasi
-    return int(_norm(lon) // 30)
+    return int(_at(lon) // 30)
 
 
 def varga_D2(lon: float) -> int:                       # Hora (wealth)
-    s = int(_norm(lon) // 30)
-    within = _norm(lon) % 30
+    s, half = _sign_part(lon, 2)
     odd = (s % 2 == 0)                                  # Aries(0) is an odd sign
-    first_half = within < 15.0
     if odd:
-        return LEO if first_half else CANCER
-    return CANCER if first_half else LEO
+        return CANCER if half else LEO
+    return LEO if half else CANCER
 
 
 def varga_D3(lon: float) -> int:                       # Drekkana (siblings)
-    s = int(_norm(lon) // 30)
-    part = _seg(_norm(lon) % 30, 10.0)                  # 0,1,2
+    s, part = _sign_part(lon, 3)
     return (s + part * 4) % 12                           # same / 5th / 9th
 
 
 def varga_D4(lon: float) -> int:                       # Chaturthamsa (property)
-    s = int(_norm(lon) // 30)
-    part = _seg(_norm(lon) % 30, 7.5)                   # 0..3
+    s, part = _sign_part(lon, 4)
     return (s + part * 3) % 12                           # same / 4th / 7th / 10th
 
 
 def varga_D7(lon: float) -> int:                       # Saptamsa (children)
-    s = int(_norm(lon) // 30)
-    part = _seg(_norm(lon) % 30, 30.0 / 7.0)            # 0..6
+    s, part = _sign_part(lon, 7)
     start = s if (s % 2 == 0) else (s + 6) % 12          # odd: self; even: 7th
     return (start + part) % 12
 
 
 def varga_D9(lon: float) -> int:                       # Navamsa (spouse/dharma)
-    # Clean continuous form: 9 navamsas per sign, 3°20' each, counted so that
-    # fire->Aries, earth->Capricorn, air->Libra, water->Cancer fall out exactly.
-    return int(_norm(lon) // (10.0 / 3.0)) % 12
+    # Clean continuous form: 9 navamsas per sign, 3 deg 20 min each, counted so
+    # that fire->Aries, earth->Capricorn, air->Libra, water->Cancer fall out.
+    return int(_at(lon) * 3 // 10) % 12
 
 
 def varga_D10(lon: float) -> int:                      # Dasamsa (career)
-    s = int(_norm(lon) // 30)
-    part = _seg(_norm(lon) % 30, 3.0)                   # 0..9
+    s, part = _sign_part(lon, 10)
     start = s if (s % 2 == 0) else (s + 8) % 12          # odd: self; even: 9th
     return (start + part) % 12
 
 
 def varga_D12(lon: float) -> int:                      # Dwadasamsa (parents)
-    s = int(_norm(lon) // 30)
-    part = _seg(_norm(lon) % 30, 2.5)                   # 0..11
+    s, part = _sign_part(lon, 12)
     return (s + part) % 12                               # from the sign itself
 
 
 def varga_D16(lon: float) -> int:                      # Shodasamsa (vehicles/comforts)
-    s = int(_norm(lon) // 30)
-    part = _seg(_norm(lon) % 30, 30.0 / 16.0)           # 0..15
+    s, part = _sign_part(lon, 16)
     # movable -> Aries, fixed -> Leo, dual -> Sagittarius
     mode = s % 3                                         # 0 movable,1 fixed,2 dual
     start = {0: ARIES, 1: LEO, 2: SAGITTARIUS}[mode]
     return (start + part) % 12
 
 
-# Registry of the certified Phase-1 divisions.
+# Registry of the divisions above.
 VARGA_FUNCS = {
     "D1": varga_D1, "D2": varga_D2, "D3": varga_D3, "D4": varga_D4,
     "D7": varga_D7, "D9": varga_D9, "D10": varga_D10, "D12": varga_D12,
@@ -275,7 +274,7 @@ def compute_vedic_chart_jd(jd: float, latitude: float, longitude_geo: float) -> 
     _cusps, ascmc = swe.houses_ex(jd, latitude, longitude_geo, b'W', swe.FLG_SIDEREAL)
     lagna_lon = _norm(ascmc[0])
     lagna_chain = kp.resolve_lords(lagna_lon)
-    lagna_sign_idx = int(lagna_lon // 30)
+    lagna_sign_idx = int(_at(lagna_lon) // 30)
 
     planets: List[VedicPlanet] = []
     for name, pid in kp.PLANETS:                 # Sun..Saturn, Rahu (mean)
@@ -297,10 +296,12 @@ def compute_vedic_chart_jd(jd: float, latitude: float, longitude_geo: float) -> 
 
 def _make_planet(name: str, lon: float, retro: bool, lagna_sign_idx: int) -> VedicPlanet:
     chain = kp.resolve_lords(lon)               # reuse: sign/nakshatra/pada/star lord
-    sign_idx = int(lon // 30)
+    at = _at(lon)
+    sign_idx = int(at // 30)
     return VedicPlanet(
         name=name, longitude=lon, sign_idx=sign_idx, sign=SIGN_NAMES[sign_idx],
-        sign_lord=SIGN_LORDS[sign_idx], degrees_in_sign=lon % 30,
+        sign_lord=SIGN_LORDS[sign_idx],
+        degrees_in_sign=max(0.0, at % 30 - kp._HAIR),
         nakshatra=chain.nakshatra, pada=chain.nak_pada, nakshatra_lord=chain.star_lord,
         retrograde=retro, house=whole_sign_house(sign_idx, lagna_sign_idx),
         dignity=_dignity(name, sign_idx))

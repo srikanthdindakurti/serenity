@@ -63,8 +63,10 @@ def dig_bala_house(planet: str, house: int) -> float:
 
 
 _AVASTHA_ORDER = ["Infant", "Youth", "Adult", "Old", "Dead"]
-_AVASTHA_FACTOR = {"Infant": -0.5, "Youth": 0.5, "Adult": 1.0,
-                   "Old": 0.0, "Dead": -1.0}
+# In the order of BPHS 45.4: an adult planet gives its full result, a youth
+# half, an infant a quarter, an old one a negligible part and a dead one none.
+_AVASTHA_FACTOR = {"Infant": 0.0, "Youth": 0.5, "Adult": 1.0,
+                   "Old": -0.5, "Dead": -1.0}
 
 
 def baladi_avastha(deg_in_sign: float, sign_idx: int) -> Tuple[str, float]:
@@ -203,6 +205,7 @@ def strength_tier(strengths: Dict[str, PlanetStrength], planet: str) -> str:
 
 def serialize_strength(strengths: Dict[str, PlanetStrength]) -> Dict[str, dict]:
     return {n: {"score": s.score, "tier": s.tier, "breakdown": s.breakdown,
+                "navamsa": s.navamsa, "vargottama": s.vargottama,
                 **({"dispositor": s.dispositor} if s.dispositor else {})}
             for n, s in strengths.items()}
 

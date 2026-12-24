@@ -4,8 +4,8 @@ Serenity — Vedic Analysis, Phase 2: "understand your chart."
 Deterministic interpretation built on the validated engine spine. Produces the
 structured assessment a Vedic reading rests on:
 
-  - functional_nature(lagna)  : per-lagna benefic / malefic / yogakaraka /
-    maraka / badhaka classification (Parashari functional-nature rules)
+  - functional_nature(lagna)  : per-lagna benefic / neutral / malefic /
+    yogakaraka, from Parashara's own list (BPHS ch. 34), plus maraka / badhaka
   - compound_dignity(chart)   : five-fold (panchadha) dignity from natural +
     temporal friendship, plus exaltation / moolatrikona / own / debilitation
   - combustion(chart)         : Sun-proximity combustion (retro-aware)
@@ -17,9 +17,9 @@ No narrative prose generation here. That readable "what it means for your life"
 layer is the next step and is generated FROM these computed facts (the same
 discipline KP uses: the model explains, it never invents the math).
 
-Every rule is documented inline and SOURCE-MAINSTREAM (BPHS). Where schools
-differ (kendradhipati strength, exact moolatrikona spans), it is marked so it
-can be adjusted without touching anything else.
+Every rule is documented inline and follows the Brihat Parashara Hora Shastra
+(BPHS). Where schools differ it is marked, so it can be adjusted without
+touching anything else.
 """
 
 from dataclasses import dataclass, field
@@ -81,10 +81,9 @@ def natural_benefics_in(chart) -> set:
     """The natural benefics AS THIS CHART STANDS.
 
     Jupiter and Venus are unconditional. The Moon drops out when waning and
-    Mercury when it shares a sign with a natural malefic. This matters
-    because functional_nature() applies kendradhipati dosha to natural
-    benefics owning kendras, and the OPPOSITE rule to natural malefics -- so
-    a waning Moon owning only a kendra flips from malefic to benefic."""
+    Mercury when it shares a sign with a natural malefic. The Moon's state
+    decides its role for the three ascendants where it owns only a kendra
+    (Aries, Libra, Capricorn): see functional_nature()."""
     out = {"Jupiter", "Venus"}
     if moon_is_benefic(chart):
         out.add("Moon")
@@ -112,12 +111,48 @@ def _badhaka_house(lagna_idx: int) -> int:
 # ---------------------------------------------------------------------------
 # Functional nature per lagna
 # ---------------------------------------------------------------------------
+# Parashara names the good and bad planets of each ascendant himself (BPHS
+# ch. 34, verses 19-44). The planets he leaves out follow from his general
+# rules in the same chapter: lords of trines are good; lords of the 3rd, 6th
+# and 11th are bad; the lord of a quadrant is bad if he is a natural benefic
+# and only NEUTRAL if he is a natural malefic (verse 14: owning a quadrant is
+# not enough to make a malefic good, he must own a trine too); lords of the
+# 2nd, 8th and 12th are neutral.
+#
+# The table is that list, complete, as printed by P.V.R. Narasimha Rao, the
+# author of Jagannatha Hora ("Vedic Astrology: An Integrated Approach",
+# Table 30). He reads the text his own way in three places: Mercury for Taurus
+# (the text: of little good; the table: good), Venus for Libra (neutral; good,
+# as lord of the lagna) and the Moon for Capricorn (bad; by his phase).
+# It replaced a rule of our own that called a natural malefic good
+# for owning a quadrant alone: that made Saturn a benefic for Aries and
+# Scorpio, and Mars for Libra, Capricorn and Aquarius, against the text.
+#
+# Letters in the order of CLASSICAL: Sun Moon Mars Mercury Jupiter Venus Saturn.
+# B benefic, N neutral, M malefic. "*": the Moon owns only a quadrant, so he is
+# malefic while waxing (a natural benefic) and neutral while waning.
+_FUNCTIONAL = (
+    "B*BMBMM",    # Aries
+    "BMNBMMB",    # Taurus
+    "MNMNMBN",    # Gemini
+    "NBBMBMN",    # Cancer
+    "BNBMBMM",    # Leo
+    "NMMBMBN",    # Virgo
+    "M*MBMBB",    # Libra
+    "NBNMBMM",    # Scorpio
+    "BNBNNMM",    # Sagittarius
+    "N*MBMBB",    # Capricorn
+    "NMMNMBB",    # Aquarius
+    "MBBMNMM",    # Pisces
+)
+_ROLE = {"B": "benefic", "N": "neutral", "M": "malefic"}
+
 
 @dataclass
 class FunctionalRole:
     planet: str
     owned_houses: List[int]      # houses (from lagna) this planet's signs rule
-    tags: List[str]              # benefic / malefic / yogakaraka / maraka / badhaka / neutral
+    tags: List[str]              # yogakaraka / benefic / neutral / malefic, then maraka / badhaka
     reason: str
 
 
@@ -132,65 +167,42 @@ def _houses_owned_from_lagna(planet: str, lagna_idx: int) -> List[int]:
 
 def functional_nature(lagna_idx: int,
                      natural_benefics: Optional[set] = None) -> Dict[str, FunctionalRole]:
-    """Classify the 7 classical planets for a given lagna using Parashari rules:
-      - owns a kendra (4/7/10) AND a trikona (5/9)            -> yogakaraka
-      - lagna lord, or owns a trikona (5/9)                    -> benefic
-      - natural benefic owning ONLY kendras (4/7/10), no trikona -> malefic
-        (kendradhipati dosha)
-      - natural malefic owning a kendra, no dusthana taint     -> benefic-leaning
-      - owns a dusthana (6/8/12)                               -> malefic
-      - owns 3rd or 11th                                       -> mild malefic
-    Plus orthogonal tags: maraka (owns 2/7), badhaka (owns the badhaka house).
-    Nodes are handled per-dispositor in planet_condition (they own no sign)."""
+    """The role of each of the 7 classical planets for a given lagna.
+
+    The first tag is the role: yogakaraka (owns a quadrant 4/7/10 AND a trine
+    5/9), benefic, neutral or malefic, from _FUNCTIONAL above. Then come two
+    separate tags: maraka (owns the 2nd or 7th) and badhaka (owns the badhaka
+    house). Nodes are handled per dispositor in planet_condition (they own no
+    sign).
+
+    natural_benefics (from natural_benefics_in) is only needed for the Moon of
+    the Aries, Libra and Capricorn ascendants; without it he counts as waxing."""
     badhaka_h = _badhaka_house(lagna_idx)
-    # Without a chart we fall back to the unconditional set, so callers that
-    # only know the lagna still work; planet_condition() passes the real one.
     benefics = NATURAL_BENEFICS if natural_benefics is None else natural_benefics
     out: Dict[str, FunctionalRole] = {}
-    for p in CLASSICAL:
+    for p, letter in zip(CLASSICAL, _FUNCTIONAL[lagna_idx]):
         owned = _houses_owned_from_lagna(p, lagna_idx)
         owned_set = set(owned)
-        tags: List[str] = []
-        reasons: List[str] = []
-
-        kendra_owned = owned_set & {4, 7, 10}
-        trikona_owned = owned_set & {5, 9}
-        is_lagna_lord = 1 in owned_set
-        natural_benefic = p in benefics
-
-        if kendra_owned and trikona_owned:
-            tags.append("yogakaraka")
-            reasons.append(f"owns kendra {sorted(kendra_owned)} and trikona "
-                           f"{sorted(trikona_owned)} -> raja-yoga giver")
-        elif is_lagna_lord or trikona_owned:
-            tags.append("benefic")
-            why = "lagna lord" if is_lagna_lord else f"trikona lord {sorted(trikona_owned)}"
-            reasons.append(why)
-        elif natural_benefic and kendra_owned and not trikona_owned:
-            tags.append("malefic")
-            reasons.append(f"natural benefic owning only kendra(s) {sorted(kendra_owned)} "
-                           f"-> kendradhipati dosha")
-        elif (p not in benefics) and kendra_owned and not (owned_set & DUSTHANA):
-            tags.append("benefic")
-            reasons.append(f"natural malefic owning kendra {sorted(kendra_owned)} "
-                           f"-> kendradhipati benefic")
-        elif owned_set & DUSTHANA:
-            tags.append("malefic")
-            reasons.append(f"dusthana lord {sorted(owned_set & DUSTHANA)}")
-        elif owned_set & {3, 11}:
-            tags.append("mild malefic")
-            reasons.append(f"owns {sorted(owned_set & {3, 11})}")
+        named = "rules " + " and ".join(_ordinal(h) for h in owned)
+        if owned_set & {4, 7, 10} and owned_set & {5, 9}:
+            tags = ["yogakaraka"]
+            reasons = [named + ": a quadrant and a trine"]
+        elif letter == "*":
+            waxing = "Moon" in benefics
+            tags = ["malefic" if waxing else "neutral"]
+            reasons = [named + (", a quadrant, while waxing" if waxing
+                                else ", a quadrant, while waning")]
         else:
-            tags.append("neutral")
-            reasons.append("no strong functional charge")
+            tags = [_ROLE[letter]]
+            reasons = [named]
 
         if owned_set & MARAKA_HOUSES:
             tags.append("maraka")
-            reasons.append(f"maraka lord {sorted(owned_set & MARAKA_HOUSES)}")
+            reasons.append("maraka")
         if badhaka_h in owned_set:
             tags.append("badhaka")
-            reasons.append(f"badhakesh ({badhaka_h}th, "
-                           f"{['movable','fixed','dual'][lagna_idx % 3]} lagna)")
+            reasons.append(f"lord of the badhaka house ({_ordinal(badhaka_h)}, for a "
+                           f"{['movable', 'fixed', 'dual'][lagna_idx % 3]} lagna)")
 
         out[p] = FunctionalRole(planet=p, owned_houses=owned, tags=tags,
                                 reason="; ".join(reasons))
@@ -222,12 +234,17 @@ _NAT_ENEMY = {
 
 EXALT = v.EXALTATION
 OWN = v.OWN_SIGNS
-# Moolatrikona spans (sign_idx, start_deg, end_deg). Spans vary slightly by source.
+# Moolatrikona spans (sign_idx, start_deg, end_deg), BPHS 3.51-54.
 MOOLATRIKONA = {
-    "Sun": (v.LEO, 0, 20), "Moon": (v.TAURUS, 4, 30), "Mars": (v.ARIES, 0, 12),
-    "Mercury": (v.VIRGO, 16, 20), "Jupiter": (v.SAGITTARIUS, 0, 10),
+    "Sun": (v.LEO, 0, 20), "Moon": (v.TAURUS, 3, 30), "Mars": (v.ARIES, 0, 12),
+    "Mercury": (v.VIRGO, 15, 20), "Jupiter": (v.SAGITTARIUS, 0, 10),
     "Venus": (v.LIBRA, 0, 15), "Saturn": (v.AQUARIUS, 0, 20),
 }
+# The same verses give two planets their exaltation and moolatrikona in ONE
+# sign, so there the degree decides: the Moon is exalted up to 3 degrees of
+# Taurus and in moolatrikona after that; Mercury is exalted up to 15 degrees
+# of Virgo, in moolatrikona to 20, and in its own sign for the rest.
+EXALTED_UP_TO = {"Moon": 3.0, "Mercury": 15.0}
 
 
 def _natural_relation(p: str, other: str) -> str:
@@ -263,7 +280,8 @@ def dignity_of(chart: v.VedicChart, planet: str) -> str:
     p = next(x for x in chart.planets if x.name == planet)
     if planet in ("Rahu", "Ketu"):
         return "node"
-    if EXALT.get(planet) == p.sign_idx:
+    if (EXALT.get(planet) == p.sign_idx
+            and p.degrees_in_sign <= EXALTED_UP_TO.get(planet, 30.0)):
         return "exalted"
     if EXALT.get(planet) is not None and p.sign_idx == (EXALT[planet] + 6) % 12:
         return "debilitated"
@@ -397,7 +415,9 @@ def planet_condition(chart: v.VedicChart) -> Dict[str, PlanetCondition]:
         else:
             bits.append("/".join(tags))
         if p.retrograde:
-            bits.append("retrograde (adds cheshta strength)")
+            # The nodes always move backwards, so for them it adds nothing.
+            bits.append("always retrograde" if p.name in ("Rahu", "Ketu")
+                        else "retrograde (adds cheshta strength)")
         if is_combust:
             bits.append(f"combust (within {comb[p.name]['separation']}deg of Sun)")
         if recv[p.name]:
@@ -462,7 +482,7 @@ if __name__ == "__main__":
             mark = "OK" if expected[lag] in yk else f"!! expected {expected[lag]}"
         print(f"  {v.SIGN_NAMES[lag]:12} yogakaraka={yk or '-'} {mark}")
 
-    print("\n--- Your chart (Gemini lagna) ---")
+    print("\n--- Sample chart ---")
     ch = v.compute_vedic_chart(1990, 8, 15, 10, 30, 0, 5.5, 28.6139, 77.2090)
     ov = chart_overview(ch)
     print("Lagna:", ov["lagna"], "| lord:", ov["lagna_lord"])

@@ -44,7 +44,7 @@ is for entertainment, education and study.
 - The Vedic side follows the Brihat Parashara Hora Shastra. On 800 random births
   its positions, nakshatras, nine divisional charts, dasha dates, aspects and
   friendships all agreed with
-  [PyJHora](https://github.com/naturalstupid/PyJHora), a package that follows
+  [PyJHora](https://pypi.org/project/PyJHora/), a package that follows
   Jagannatha Hora, once both used the same settings.
 - Two readings of the Ashtakavarga table are in print. They differ in four of 56
   rows, for the Moon and Venus. Serenity uses Varahamihira's, the one in B.V.

@@ -778,7 +778,7 @@
       <details>
         <summary>House cusps (Placidus)</summary>
         <div class="tablewrap" style="margin-top:10px"><table id="cuspTable"></table></div>
-        <div class="trig-note">Time margin: how much earlier or later the birth could be, in minutes and seconds, before that cusp's sub lord changes.</div>
+        <div class="trig-note">Time margin: by how much earlier or later the birth would give that cusp another sub lord, in minutes and seconds.</div>
       </details>
     </div>
 
@@ -917,9 +917,10 @@ let currentMode = 'vedic';
 function getBirth(m){ const f=FIELDS[m], o={}; for(const k in f) o[k]=el(f[k]).value; return o; }
 function setBirth(m,b){ const f=FIELDS[m]; for(const k in f){ if(b && b[k]!=null && el(f[k])) el(f[k]).value=b[k]; } }
 function birthKey(m){ const b=getBirth(m); return [b.dob,b.tob,+b.sec||0,b.gender,b.place,b.lat,b.lon,b.tz].join('|'); }
+const NO_TIME = "Please enter the time of birth. If you don't know it, enter 12:00 as an estimate; the houses and the timing of events will then be uncertain.";
 // Seconds of the birth time: blank is 0, null is not a number from 0 to 59.
 function birthSeconds(id){ const f=el(id), n=Number(f.value); return f.validity.badInput || !Number.isInteger(n) || n<0 || n>59 ? null : n; }
-function birthComplete(m){ const b=getBirth(m); return !!b.dob && (!!b.place || (b.lat!=='' && b.lon!=='')); }
+function birthComplete(m){ const b=getBirth(m); return !!b.dob && !!b.tob && (!!b.place || (b.lat!=='' && b.lon!=='')); }
 function otherMode(m){ return m==='vedic' ? 'natal' : 'vedic'; }
 function saveBirth(b){ try{ localStorage.setItem(BIRTH_KEY, JSON.stringify(b)); }catch(e){} }
 function loadBirth(){ try{ return JSON.parse(localStorage.getItem(BIRTH_KEY)); }catch(e){ return null; } }
@@ -955,10 +956,11 @@ el('readingBtn').addEventListener('click', () => loadReading('natal'));
 
 async function cast(){
   const btn = el('castBtn'); el('err').textContent = "";
-  const dob = el('dob').value, tob = el('tob').value || "12:00";
+  const dob = el('dob').value, tob = el('tob').value;
   if(!dob){ el('err').textContent = "Please enter a date of birth."; return; }
+  if(!tob){ el('err').textContent = NO_TIME; return; }
   const ss = birthSeconds('sec');
-  if(ss===null){ el('err').textContent = "Seconds must be a number from 0 to 59."; return; }
+  if(ss===null){ el('err').textContent = "Seconds must be a whole number from 0 to 59."; return; }
   const place = el('place').value.trim();
   const lat = el('lat').value, lon = el('lon').value, tz = el('tz').value;
   if(!place && (lat==="" || lon==="")){
@@ -1460,10 +1462,11 @@ el('vcastBtn').addEventListener('click', vcast);
 el('vReadingBtn').addEventListener('click', () => loadReading('vedic'));
 async function vcast(){
   const btn = el('vcastBtn'); el('verr').textContent = "";
-  const dob = el('vdob').value, tob = el('vtob').value || "12:00";
+  const dob = el('vdob').value, tob = el('vtob').value;
   if(!dob){ el('verr').textContent = "Please enter a date of birth."; return; }
+  if(!tob){ el('verr').textContent = NO_TIME; return; }
   const ss = birthSeconds('vsec');
-  if(ss===null){ el('verr').textContent = "Seconds must be a number from 0 to 59."; return; }
+  if(ss===null){ el('verr').textContent = "Seconds must be a whole number from 0 to 59."; return; }
   const place = el('vplace').value.trim();
   const lat = el('vlat').value, lon = el('vlon').value, tz = el('vtz').value;
   if(!place && (lat==="" || lon==="")){

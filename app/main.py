@@ -378,6 +378,23 @@ def _guard(req, request):
         raise HTTPException(status_code=429, detail=ratelimit.RETRY_MESSAGE)
 
 
+def _time_margins(chart, lat: float, lon: float) -> dict:
+    """For each cusp, the first whole second earlier and later at which its sub
+    lord, on which KP's verdicts rest, is another one; 3600 if none is found
+    within the hour. The engine gives the last moment before the change to half
+    a second; a birth time is entered in whole seconds, so look at those."""
+    def first(cusp, way, before):
+        n = int(before) + 1
+        while n < 3600 and kp.resolve_lords(kp._houses(
+                chart.jd_ut + way * n / 86400.0, lat, lon)[cusp.house - 1]
+                ).sub_lord == cusp.chain.sub_lord:
+            n += 1
+        return min(n, 3600)
+    near = kp.cusp_margins(chart.jd_ut, lat, lon)
+    return {c.house: {"earlier": first(c, -1, near[c.house][0]),
+                      "later": first(c, 1, near[c.house][1])} for c in chart.cusps}
+
+
 @app.post("/api/chart")
 def chart(req: BirthRequest, request: Request):
     _guard(req, request)
@@ -405,10 +422,7 @@ def chart(req: BirthRequest, request: Request):
     rp = rul.compute_ruling_planets(chart.jd_ut, rp_place.latitude,
                                     rp_place.longitude, "birth")
 
-    # By how many seconds the birth could be earlier or later before each cusp's
-    # sub lord, on which KP's verdicts rest, would change.
-    margins = {h: {"earlier": int(a), "later": int(b)} for h, (a, b) in
-               kp.cusp_margins(chart.jd_ut, rp_place.latitude, rp_place.longitude).items()}
+    margins = _time_margins(chart, rp_place.latitude, rp_place.longitude)
 
     now = (datetime.now(timezone.utc).replace(tzinfo=None)
            + timedelta(hours=rp_place.tz_offset_hours))

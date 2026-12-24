@@ -291,7 +291,7 @@ def _kp_blocks(d: Dict[str, Any], today: date) -> List[Block]:
     for c in ch.get("cusps") or []:
         m = kp_text.margin(d, c.get("house"))
         out.append(("li", f"Cusp {_s(c.get('house'))}: {chain(c)}"
-                          + (f"; the sub lord holds if the birth was up to {kp_text.clock(m['earlier'])} earlier "
+                          + (f"; the sub lord changes if the birth was {kp_text.clock(m['earlier'])} earlier "
                              f"or {kp_text.clock(m['later'])} later (minutes:seconds)" if m else "")))
     out += [("h2", "House significators"),
             ("p", "A: planets in the star of an occupant. B: occupants. C: planets in the star of the "

@@ -2,7 +2,7 @@
 The KP pages against printed examples, and what the server makes of the engine.
 Run: python3 test_kp_by_the_book.py
 """
-import os, sys, tempfile
+import os, random, sys, tempfile
 os.environ.setdefault("SERENITY_DB", os.path.join(tempfile.mkdtemp(), "test.db"))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app"))
 
@@ -85,7 +85,22 @@ def sub5(seconds):
     t = datetime(1990, 8, 15, 10, 30) + timedelta(seconds=seconds)
     return kp.compute_chart(t.year, t.month, t.day, t.hour, t.minute, t.second, 5.5, 28.6139, 77.2090).cusps[4].chain.sub_lord
 check("cusp 5 keeps its sub lord within the margin", sub5(0) == sub5(-m["earlier"] + 1) == sub5(m["later"] - 1))
-check("and changes it just outside", sub5(-m["earlier"] - 2) != sub5(0) != sub5(m["later"] + 2))
+check("and changes it just outside", sub5(-m["earlier"]) != sub5(0) != sub5(m["later"]))
+def at(t):                                                 # each second as someone would type it
+    return main._time_margins(c := kp.compute_chart(t.year, t.month, t.day, t.hour, t.minute, t.second, 5.5, 28.6139, 77.2090),
+                              28.6139, 77.2090), [x.chain.sub_lord for x in c.cusps]
+rnd, wrong, seen = random.Random(6), 0, 0
+moments = [datetime(1990, 8, 15, 10, 29, s) for s in (0, 14, 15, 16, 17)]
+moments += [datetime(rnd.randint(1930, 2030), rnd.randint(1, 12), rnd.randint(1, 28), rnd.randint(0, 23), rnd.randint(0, 59), rnd.randint(0, 59)) for _ in range(60)]
+for t in moments:
+    margins, subs = at(t)
+    for h, m in margins.items():
+        for way, n in ((-1, m["earlier"]), (1, m["later"])):
+            seen += 1
+            wrong += n < 1 or at(t + timedelta(seconds=way * (n - 1)))[1][h - 1] != subs[h - 1]
+            wrong += n < 3600 and at(t + timedelta(seconds=way * n))[1][h - 1] == subs[h - 1]
+check(f"{seen} margins: the first whole second of change, on both sides", wrong == 0, wrong)
+check("10:29:15 changes after 1 second, not 0", at(moments[2])[0][5]["later"] == 1 and at(moments[3])[0][5]["earlier"] == 1)
 
 print("\n=== F. Seconds of the birth time ===")
 import chat_api, serenity_pdf

@@ -713,8 +713,8 @@ def build_kp_pdf(d: Dict[str, Any], reading: Optional[str] = None,
                      f"-{kp_text.clock(m['earlier'])} / +{kp_text.clock(m['later'])}" if m else "–"])
     st.append(_table(rows, [13 * mm, 25 * mm, 24 * mm, 33 * mm, 22 * mm, 22 * mm, 30 * mm]))
     st.append(Spacer(1, 4))
-    st.append(_p("Time margin: how much earlier or later the birth could be, in minutes and "
-                 "seconds, before that cusp's sub lord changes.", "note"))
+    st.append(_p("Time margin: by how much earlier or later the birth would give that cusp "
+                 "another sub lord, in minutes and seconds.", "note"))
 
     # IV. Dasha timeline
     st += _section("IV", "Dasha Timeline")

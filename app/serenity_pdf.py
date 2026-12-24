@@ -562,7 +562,8 @@ def _build(story: List[Flowable], title: str, subline: str) -> bytes:
 def _subline(birth: Dict[str, Any]) -> str:
     when = birth.get("date") or ""
     try:
-        when = datetime.strptime(when, "%Y-%m-%d %H:%M").strftime("%d %B %Y, %H:%M")
+        day, clock = when.split(" ", 1)
+        when = f"{datetime.strptime(day, '%Y-%m-%d'):%d %B %Y}, {clock}"
     except Exception:
         pass
     place = birth.get("place") or ""

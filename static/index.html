@@ -488,6 +488,11 @@
         <div class="hint">Exact time sharpens the houses and dasha.</div>
       </div>
       <div>
+        <label>Seconds</label>
+        <input type="number" id="vsec" min="0" max="59" step="1" inputmode="numeric" placeholder="optional" />
+        <div class="hint">Only if you know them.</div>
+      </div>
+      <div>
         <label>Gender</label>
         <select id="vgender">
           <option value="">Prefer not to say</option>
@@ -531,7 +536,12 @@
       <div>
         <label>Time of birth</label>
         <input type="time" id="tob" step="60" />
-        <div class="hint">Use exact time; minutes matter in KP.</div>
+        <div class="hint">Use exact time; even seconds matter in KP.</div>
+      </div>
+      <div>
+        <label>Seconds</label>
+        <input type="number" id="sec" min="0" max="59" step="1" inputmode="numeric" placeholder="optional" />
+        <div class="hint">Only if you know them.</div>
       </div>
       <div>
         <label>Gender</label>
@@ -894,8 +904,8 @@ function esc(s){ return String(s).replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;',
 // ---- Shared birth details across Vedic & KP (persisted + auto-cast) ----
 const BIRTH_KEY = 'serenity_birth_v1';
 const FIELDS = {
-  natal: {dob:'dob',  tob:'tob',  gender:'gender',  place:'place',  lat:'lat',  lon:'lon',  tz:'tz'},
-  vedic: {dob:'vdob', tob:'vtob', gender:'vgender', place:'vplace', lat:'vlat', lon:'vlon', tz:'vtz'}
+  natal: {dob:'dob',  tob:'tob',  sec:'sec',  gender:'gender',  place:'place',  lat:'lat',  lon:'lon',  tz:'tz'},
+  vedic: {dob:'vdob', tob:'vtob', sec:'vsec', gender:'vgender', place:'vplace', lat:'vlat', lon:'vlon', tz:'vtz'}
 };
 const resultCache = { natal:{}, vedic:{} };   // birth -> { data, payload }
 const readingCache = { natal:{}, vedic:{} };  // birth -> { data, payload, text, source }
@@ -906,7 +916,9 @@ let currentMode = 'vedic';
 
 function getBirth(m){ const f=FIELDS[m], o={}; for(const k in f) o[k]=el(f[k]).value; return o; }
 function setBirth(m,b){ const f=FIELDS[m]; for(const k in f){ if(b && b[k]!=null && el(f[k])) el(f[k]).value=b[k]; } }
-function birthKey(m){ const b=getBirth(m); return [b.dob,b.tob,b.gender,b.place,b.lat,b.lon,b.tz].join('|'); }
+function birthKey(m){ const b=getBirth(m); return [b.dob,b.tob,+b.sec||0,b.gender,b.place,b.lat,b.lon,b.tz].join('|'); }
+// Seconds of the birth time: blank is 0, null is not a number from 0 to 59.
+function birthSeconds(id){ const f=el(id), n=Number(f.value); return f.validity.badInput || !Number.isInteger(n) || n<0 || n>59 ? null : n; }
 function birthComplete(m){ const b=getBirth(m); return !!b.dob && (!!b.place || (b.lat!=='' && b.lon!=='')); }
 function otherMode(m){ return m==='vedic' ? 'natal' : 'vedic'; }
 function saveBirth(b){ try{ localStorage.setItem(BIRTH_KEY, JSON.stringify(b)); }catch(e){} }
@@ -945,6 +957,8 @@ async function cast(){
   const btn = el('castBtn'); el('err').textContent = "";
   const dob = el('dob').value, tob = el('tob').value || "12:00";
   if(!dob){ el('err').textContent = "Please enter a date of birth."; return; }
+  const ss = birthSeconds('sec');
+  if(ss===null){ el('err').textContent = "Seconds must be a number from 0 to 59."; return; }
   const place = el('place').value.trim();
   const lat = el('lat').value, lon = el('lon').value, tz = el('tz').value;
   if(!place && (lat==="" || lon==="")){
@@ -954,7 +968,7 @@ async function cast(){
   const [y,m,d] = dob.split('-').map(Number);
   const [hh,mm] = tob.split(':').map(Number);
   const payload = {
-    year:y, month:m, day:d, hour:hh, minute:mm, second:0,
+    year:y, month:m, day:d, hour:hh, minute:mm, second:ss,
     gender: el('gender').value || null,
     place: place || null,
     latitude: lat!=="" ? parseFloat(lat) : null,
@@ -1320,7 +1334,7 @@ function render(d){
       : p.gatekeeper === 'denies'
         ? `<span class="gate gate-no">sub-lord vetoes</span>`
         : `<span class="gate gate-neutral">sub-lord neutral</span>`;
-    // The birth time is given to the minute. Does this verdict hang on it?
+    // Does this verdict hang on the exact birth time?
     const mg = (d.time_margins || {})[e.promise_primary], near = [];
     if(mg && mg.earlier < 120) near.push(`${minSec(mg.earlier)} earlier`);
     if(mg && mg.later < 120) near.push(`${minSec(mg.later)} later`);
@@ -1448,6 +1462,8 @@ async function vcast(){
   const btn = el('vcastBtn'); el('verr').textContent = "";
   const dob = el('vdob').value, tob = el('vtob').value || "12:00";
   if(!dob){ el('verr').textContent = "Please enter a date of birth."; return; }
+  const ss = birthSeconds('vsec');
+  if(ss===null){ el('verr').textContent = "Seconds must be a number from 0 to 59."; return; }
   const place = el('vplace').value.trim();
   const lat = el('vlat').value, lon = el('vlon').value, tz = el('vtz').value;
   if(!place && (lat==="" || lon==="")){
@@ -1455,7 +1471,7 @@ async function vcast(){
   const [y,m,d] = dob.split('-').map(Number);
   const [hh,mm] = tob.split(':').map(Number);
   const payload = {
-    year:y, month:m, day:d, hour:hh, minute:mm, second:0,
+    year:y, month:m, day:d, hour:hh, minute:mm, second:ss,
     gender: el('vgender').value || null, place: place || null,
     latitude: lat!=="" ? parseFloat(lat) : null,
     longitude: lon!=="" ? parseFloat(lon) : null,
@@ -1707,7 +1723,7 @@ const serenityChat = (function(){
   let busy = false;
   let fetchingOther = null;
 
-  const birthSig = p => ['year','month','day','hour','minute','latitude','longitude','tz_offset_hours']
+  const birthSig = p => ['year','month','day','hour','minute','second','latitude','longitude','tz_offset_hours']
                         .map(k => p[k]).join('|');
 
   function ids(en){ const p = P[en]; return {
@@ -2016,7 +2032,7 @@ const serenityChat = (function(){
   function birthLabel(b){
     if(!b || !b.year) return '';
     const two = n => String(n == null ? 0 : n).padStart(2, '0');
-    let s = two(b.day)+'-'+two(b.month)+'-'+b.year+', '+two(b.hour)+':'+two(b.minute);
+    let s = two(b.day)+'-'+two(b.month)+'-'+b.year+', '+two(b.hour)+':'+two(b.minute)+(b.second ? ':'+two(b.second) : '');
     if(b.place) s += ' \u00b7 ' + b.place;
     return s;
   }

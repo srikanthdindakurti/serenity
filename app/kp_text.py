@@ -25,6 +25,11 @@ def margin(d: Dict[str, Any], house: Any) -> Dict[str, int]:
     return m.get(house) or m.get(str(house)) or {}
 
 
+def birth_moment(t) -> str:
+    """Date and time of birth; the seconds only when they were given."""
+    return t.strftime("%Y-%m-%d %H:%M:%S" if t.second else "%Y-%m-%d %H:%M")
+
+
 def clock(seconds: int) -> str:
     return "60:00 or more" if seconds >= 3600 else f"{seconds // 60}:{seconds % 60:02d}"
 

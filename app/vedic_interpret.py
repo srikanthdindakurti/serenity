@@ -33,6 +33,7 @@ import vedic_yogas as vy
 import vedic_ashtakavarga as av
 import vedic_predict as vp
 import kp_dasha as kd
+import kp_text
 
 # Reuse KP's model env so one setting governs both; allow a Vedic override.
 import llm_client
@@ -269,7 +270,7 @@ def analyze(year, month, day, hour, minute, second, tz_offset, lat, lon,
             reading: bool = True) -> Dict[str, Any]:
     chart = v.compute_vedic_chart(year, month, day, hour, minute, second, tz_offset, lat, lon)
     birth_dt = datetime(year, month, day, hour, minute, second)
-    birth = {"date": birth_dt.strftime("%Y-%m-%d %H:%M"), "place": place,
+    birth = {"date": kp_text.birth_moment(birth_dt), "place": place,
              "lat": lat, "lon": lon, "tz_offset": tz_offset, "gender": gender}
     dasha_chain = current_dasha(chart, birth_dt)
     predictions = vp.predict(chart, birth_dt)

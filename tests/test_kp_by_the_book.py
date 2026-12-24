@@ -87,5 +87,23 @@ def sub5(seconds):
 check("cusp 5 keeps its sub lord within the margin", sub5(0) == sub5(-m["earlier"] + 1) == sub5(m["later"] - 1))
 check("and changes it just outside", sub5(-m["earlier"] - 2) != sub5(0) != sub5(m["later"] + 2))
 
+print("\n=== F. Seconds of the birth time ===")
+import chat_api, serenity_pdf
+def born(second):
+    return main.BirthRequest(year=1990, month=8, day=15, hour=10, minute=30, second=second, place="x", latitude=28.6139,
+                             longitude=77.2090, tz_offset_hours=5.5, interpret=False)
+want = kp.compute_chart(1990, 8, 15, 10, 30, 45, 5.5, 28.6139, 77.2090)
+for route in (main.chart, main.vedic):
+    plain, exact = route(born(0), None), route(born(45), None)
+    check(f"{route.__name__}: shown only when given", (plain["birth"]["date"], exact["birth"]["date"])
+          == ("1990-08-15 10:30", "1990-08-15 10:30:45"))
+    check(f"{route.__name__}: in the PDF's heading too", "10:30:45" in serenity_pdf._subline(exact["birth"])
+          and "10:30 " in serenity_pdf._subline(plain["birth"]))
+got = main.chart(born(45), None)["chart"]["cusps"]
+check("the cusps are those of the second", [c["longitude"] for c in got] == [round(c.longitude, 6) for c in want.cusps])
+b = dict(year=1990, month=8, day=15, hour=10, minute=30, latitude=28.6, longitude=77.2, tz_offset_hours=5.5)
+check("a discussion from before keeps its key", chat_api._birth_key({**b, "second": 0}) == chat_api._birth_key(b))
+check("another second is another chart", chat_api._birth_key({**b, "second": 45}) != chat_api._birth_key(b))
+
 print(f"\n==== RESULT: {PASS} passed, {FAIL} failed ====")
 exit(1 if FAIL else 0)

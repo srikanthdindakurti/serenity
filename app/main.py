@@ -43,6 +43,7 @@ import kp_horary as kh
 import kp_transit as ktr
 import kp_places as places
 import kp_interpret as interp
+import kp_text                              # wording shared by page, PDF and AI file
 import vedic_interpret as vinterp  # Vedic (Parashari) pipeline -- additive, KP untouched
 import chat_db                     # chat storage (users, sessions, conversations)
 from chat_api import router as chat_router   # /api/chat/* endpoints
@@ -462,7 +463,7 @@ def chart(req: BirthRequest, request: Request):
         return c
 
     narrative_events = [_slim_event(e) for e in events_out]
-    summary = {"birth": {"date": birth_dt.strftime("%Y-%m-%d %H:%M"), "place": rp_place.name,
+    summary = {"birth": {"date": kp_text.birth_moment(birth_dt), "place": rp_place.name,
                          "lat": rp_place.latitude, "lon": rp_place.longitude,
                          "tz_offset": rp_place.tz_offset_hours, "gender": req.gender},
                "ascendant": {"sign": asc.chain.sign, "sub_lord": asc.chain.sub_lord},

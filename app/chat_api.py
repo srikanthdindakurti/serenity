@@ -106,6 +106,8 @@ def _birth_key(birth: dict) -> str:
     parts = ["chart"] + [str(birth.get(k, "")) for k in
                          ("year", "month", "day", "hour", "minute",
                           "latitude", "longitude", "tz_offset_hours")]
+    if birth.get("second"):          # without seconds the key is as it always was
+        parts.append(f"second {birth['second']}")
     return hashlib.sha256("|".join(parts).encode()).hexdigest()[:32]
 
 
@@ -428,7 +430,7 @@ def conversation(conv_id: int, request: Request):
     return {"ok": True, "conversation_id": conv["id"], "engine": conv["engine"],
             "title": conv["title"] or "",
             "birth": {k: birth.get(k) for k in
-                      ("year", "month", "day", "hour", "minute", "place")},
+                      ("year", "month", "day", "hour", "minute", "second", "place")},
             "messages": [{"role": m["role"], "content": m["content"]}
                          for m in conv["messages"]],
             "balance": acc["balance"], "access": acc}
@@ -458,7 +460,8 @@ def export(conv_id: int, request: Request):
         birth = json.loads(conv["birth_json"])
         bline = (f"{engine_name} chart - born {birth.get('day')}-"
                  f"{birth.get('month')}-{birth.get('year')} at "
-                 f"{birth.get('hour'):02d}:{birth.get('minute'):02d}, "
+                 f"{birth.get('hour'):02d}:{birth.get('minute'):02d}"
+                 f"{':%02d' % birth['second'] if birth.get('second') else ''}, "
                  f"{birth.get('place') or ''}".rstrip(", "))
     except Exception:
         bline = f"{engine_name} chart"

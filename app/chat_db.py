@@ -460,7 +460,7 @@ def conversations_list(user_id: int, limit: int = 50):
                         "updated_at": r["updated_at"],
                         "birth": {k: b.get(k) for k in
                                   ("year", "month", "day", "hour",
-                                   "minute", "place")}})
+                                   "minute", "second", "place")}})
         return out
     finally:
         con.close()

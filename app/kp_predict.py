@@ -1,4 +1,4 @@
-# From kp-astrology 0.2.0, events.py. Change it there; see tools/engine_from_package.py.
+# From kp-astrology 0.2.1, events.py. Change it there; see tools/engine_from_package.py.
 """
 Is a matter promised, and which dasha periods cover its houses?
 
@@ -163,7 +163,7 @@ def assess_promise(event_key: str, chart: kp.Chart, idx: sig.ChartIndex,
     if retro_block:
         bits.append(f"star lord {csl_star_lord} is retrograde: denied in horary")
     if not_before:
-        bits.append(f"{csl} is retrograde: not before {not_before:%Y-%m-%d}")
+        bits.append(f"{csl} is retrograde: after a delay, see not_before")
 
     return PromiseResult(event=f.name, promised=promised, csl=csl,
                          csl_star_lord=csl_star_lord,

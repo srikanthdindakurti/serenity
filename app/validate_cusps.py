@@ -19,6 +19,13 @@ Swiss Ephemeris's own house code:
   the semi-arc depends on the declination of the very cusp being solved for,
   each is found by iteration.
 
+The same construction checks the houses of a HORARY chart, for all 249 numbers.
+There the number gives the Ascendant and the other cusps must be those that go
+with it; places in time are searched here by the formula above, not by the
+engine. (Up to kp-astrology 0.2.0 about one horary chart in 450 had the houses
+of an Ascendant two to three degrees away: when the number's own degree had
+risen shortly before the question.)
+
 One subtlety worth recording, because it cost an hour to find: swisseph's
 get_ayanamsa_ut() is measured from the MEAN equinox, while houses_ex() with
 FLG_SIDEREAL works on the TRUE ecliptic of date. Subtracting the former
@@ -35,6 +42,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import swisseph as swe                                     # noqa: E402
 import kp_engine as kp                                     # noqa: E402
+import kp_horary as kh                                     # noqa: E402
 
 R, D = m.radians, m.degrees
 
@@ -63,14 +71,18 @@ def _dec_of_lam(lam, eps):
     return D(m.asin(m.sin(R(eps)) * m.sin(R(lam))))
 
 
+def placidus_asc(ramc, lat, eps):
+    return D(m.atan2(m.cos(R(ramc)),
+                     -(m.sin(R(ramc)) * m.cos(R(eps))
+                       + m.tan(R(lat)) * m.sin(R(eps))))) % 360
+
+
 def placidus(ramc, lat, eps, iters=300):
     """The twelve tropical Placidus cusps, in house order 1..12."""
     mc = D(m.atan2(m.tan(R(ramc)), m.cos(R(eps)))) % 360
     if abs((mc - ramc + 180) % 360 - 180) > 90:
         mc = (mc + 180) % 360
-    asc = D(m.atan2(m.cos(R(ramc)),
-                    -(m.sin(R(ramc)) * m.cos(R(eps))
-                      + m.tan(R(lat)) * m.sin(R(eps))))) % 360
+    asc = placidus_asc(ramc, lat, eps)
 
     def solve(start, frac, nocturnal):
         ra = (ramc + start) % 360
@@ -94,6 +106,43 @@ def placidus(ramc, lat, eps, iters=300):
     return [asc, c2, c3, (mc + 180) % 360, (c11 + 180) % 360,
             (c12 + 180) % 360, (asc + 180) % 360, (c2 + 180) % 360,
             (c3 + 180) % 360, mc, c11, c12]
+
+
+def ramc_when_rising(asc, lat, eps):
+    """The meridian at which this tropical degree rises, by bisection."""
+    def past(ramc):
+        return (placidus_asc(ramc, lat, eps) - asc + 180) % 360 - 180
+    step = 5.0
+    at = next(r * step for r in range(72)
+              if past(r * step) <= 0 < past((r + 1) * step) < 90)
+    lo, hi = at, at + step
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if past(mid) <= 0 else (lo, mid)
+    return hi
+
+
+def check_horary():
+    """All 249 numbers for each case, and Ascendants close to the rising one."""
+    worst = count = 0
+    for label, Y, M, Dy, h, lat, lon in CASES:
+        jd = swe.julday(Y, M, Dy, h)
+        kp._setup()
+        ayan = swe.get_ayanamsa_ex_ut(jd, kp.EPHE_FLAG)[1]
+        eps = swe.calc_ut(jd, swe.ECL_NUT, 0)[0][0]
+        rising = kp._houses(jd, lat, lon)[0]
+        ascendants = [kp.horary_ascendant_longitude(n) for n in range(1, 250)]
+        ascendants += [rising + d / 10 for d in range(-20, 21)]
+        for asc in ascendants:
+            got = kh.cusps_for_ascendant(asc, lat, lon, jd)
+            mine = placidus(ramc_when_rising(asc + ayan, lat, eps), lat, eps)
+            count += 1
+            worst = max(worst, max(abs(((a - ayan) - b + 180) % 360 - 180) * 3600
+                                   for a, b in zip(mine, got)))
+    ok = worst <= TOL_ARCSEC
+    print(f"\n  Horary houses\n  [{'OK  ' if ok else 'FAIL'}] {count:,} charts, all 249 numbers "
+          f"at {len(CASES)} places: {worst:.6f} arcsec at most")
+    return ok
 
 
 def main():
@@ -135,6 +184,8 @@ def main():
     print(f"  [{'OK  ' if struct_ok else 'FAIL'}] spans sum to 360, all "
           f"positive, opposite cusps exactly 180 apart")
     if not struct_ok:
+        failures += 1
+    if not check_horary():
         failures += 1
 
     print()

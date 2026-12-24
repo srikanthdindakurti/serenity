@@ -35,6 +35,11 @@ check("248: no, because of retrograde Saturn", r["verdict"].startswith("No.") an
       and (r["promise"]["csl"], r["promise"]["csl_star_lord"]) == ("Mercury", "Saturn"), r["verdict"])
 check("248: no periods are offered", r["windows"] == [])
 
+# The number's own degree had just risen: the other houses must still be those that go with it
+for event, lord in (("childbirth", "Rahu"), ("promotion", "Mars")):
+    r = horary(212, event, 2026, 12, 24, 10, 30, 12.9716, 77.5946)
+    check(f"212 just after its degree rose: {event} is decided by {lord}", r["promise"]["csl"] == lord, r["promise"]["csl"])
+
 print("\n=== B. The moment of a question ===")
 a = horary(60, "marriage", 2026, 12, 24, 10, 30, 12.97, 77.59)
 b = horary(60, "marriage", 2026, 12, 24, 5, 0, 12.97, 77.59, utc=True)

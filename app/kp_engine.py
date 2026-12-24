@@ -1,4 +1,4 @@
-# From kp-astrology 0.2.0, engine.py. Change it there; see tools/engine_from_package.py.
+# From kp-astrology 0.2.1, engine.py. Change it there; see tools/engine_from_package.py.
 """
 The astronomical core: sidereal positions, Placidus cusps, and the lord chain.
 
@@ -279,6 +279,13 @@ class LordChain:
                 f"Sub:{self.sub_lord} SubSub:{self.sub_sub_lord}")
 
 
+# An angle from a book, such as 3 deg 40 min, often becomes a float a hair BELOW
+# the true value, and so below the very boundary it names. Up to a billionth of a
+# degree under a boundary therefore counts as on it. No position is known nearly
+# that exactly, so no chart is affected.
+_HAIR = 1e-9
+
+
 def _norm(lon: float) -> float:
     return lon % 360.0
 
@@ -292,10 +299,7 @@ def nakshatra_of(longitude: float) -> Tuple[int, float, float]:
     itself: 360.0/27.0 rounds UP, so that division returns the previous
     nakshatra for longitudes sitting on a boundary, and the chart and the
     dasha would then disagree about which star lord rules the birth."""
-    lon = _norm(longitude)
-    i = bisect_right(_SUBSUB_STARTS, lon) - 1
-    if i < 0:
-        i = 0
+    i = bisect_right(_SUBSUB_STARTS, _norm(longitude + _HAIR)) - 1
     nak_index = _SUBSUB_META[i][0]
     start = _PADA_STARTS[nak_index][0]
     end = _PADA_STARTS[nak_index + 1][0] if nak_index < 26 else 360.0
@@ -306,25 +310,21 @@ def resolve_lords(longitude: float) -> LordChain:
     """The heart of the whole system: map any zodiac longitude to its full
     Sign / Star / Sub / Sub-Sub lord chain."""
     lon = _norm(longitude)
+    at = _norm(longitude + _HAIR)
 
     # Sign + sign lord
-    sign_idx = int(lon // 30)
-    if sign_idx > 11:
-        sign_idx = 11
-    sign_name, sign_lord = SIGNS[sign_idx]
+    sign_name, sign_lord = SIGNS[int(at // 30)]
 
     # Sub + sub-sub in one bisect over pre-computed exact boundaries. Every
     # field comes from the SAME segment, so a longitude sitting exactly on a
     # boundary can never be described inconsistently by two code paths.
-    i = bisect_right(_SUBSUB_STARTS, lon) - 1
-    if i < 0:                      # lon below the first boundary (only 0.0)
-        i = 0
+    i = bisect_right(_SUBSUB_STARTS, at) - 1
     nak_index, nak_name, star_lord, sub_lord, ssl = _SUBSUB_META[i]
 
     pada_starts = _PADA_STARTS[nak_index]
     pada = 4
     for q in range(3, -1, -1):
-        if lon >= pada_starts[q]:
+        if at >= pada_starts[q]:
             pada = q + 1
             break
 

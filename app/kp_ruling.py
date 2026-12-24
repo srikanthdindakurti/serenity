@@ -1,4 +1,4 @@
-# From kp-astrology 0.2.0, ruling.py. Change it there; see tools/engine_from_package.py.
+# From kp-astrology 0.2.1, ruling.py. Change it there; see tools/engine_from_package.py.
 """
 Ruling Planets of a moment.
 

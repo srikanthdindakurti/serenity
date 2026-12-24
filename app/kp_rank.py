@@ -1,4 +1,4 @@
-# From kp-astrology 0.2.0, ranking.py. Change it there; see tools/engine_from_package.py.
+# From kp-astrology 0.2.1, ranking.py. Change it there; see tools/engine_from_package.py.
 """
 Ranking of the timing periods.
 

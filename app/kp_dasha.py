@@ -1,4 +1,4 @@
-# From kp-astrology 0.2.0, dasha.py. Change it there; see tools/engine_from_package.py.
+# From kp-astrology 0.2.1, dasha.py. Change it there; see tools/engine_from_package.py.
 """
 Vimshottari dasha: Maha > Bhukti > Antara > Sukshma > Prana.
 
@@ -52,11 +52,11 @@ def _moon_balance(moon_longitude: float):
     int(lon // NAKSHATRA_SPAN): that division rounds the wrong way on a
     boundary, and the timeline would then start from a different lord than
     the chart shows for the Moon. One source of truth keeps them identical."""
-    lon = moon_longitude % 360.0
-    nak_idx, nak_start, nak_end = kp.nakshatra_of(lon)
+    nak_idx, nak_start, nak_end = kp.nakshatra_of(moon_longitude)
     star_lord = kp.NAKSHATRAS[nak_idx][1]
-    elapsed_fraction = (lon - nak_start) / (nak_end - nak_start)
-    # Clamp against any last-ulp excursion outside [0,1].
+    into = (moon_longitude - nak_start + 180.0) % 360.0 - 180.0
+    elapsed_fraction = into / (nak_end - nak_start)
+    # On a boundary `into` can be a hair outside: clamp to [0, 1].
     if elapsed_fraction < 0.0:
         elapsed_fraction = 0.0
     elif elapsed_fraction > 1.0:

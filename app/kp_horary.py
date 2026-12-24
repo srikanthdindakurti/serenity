@@ -1,4 +1,4 @@
-# From kp-astrology 0.2.0, horary.py. Change it there; see tools/engine_from_package.py.
+# From kp-astrology 0.2.1, horary.py. Change it there; see tools/engine_from_package.py.
 """
 Horary (Prashna) by number, 1 to 249.
 
@@ -23,6 +23,7 @@ Rahu and Ketu, which always move backwards, do not count as retrograde. In a
 birth chart KP does not consider retrogression at all.
 """
 
+import math
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from fractions import Fraction
@@ -53,34 +54,27 @@ def cusps_for_ascendant(asc_target: float, latitude: float,
     Ascendant: Placidus houses are unequal, and that displaces cusps by up to
     ~10 degrees, changing cuspal sub lords -- i.e. the verdict itself.
 
-    Method: the Ascendant advances monotonically through a full 360 degrees
-    in one sidereal day, so we bisect on TIME for the moment whose Ascendant
-    equals the target, then read that moment's cusps. Deliberately uses
-    swe.houses_ex -- the same call every other chart in the engine uses -- so
-    the result is consistent with the rest of the system by construction
-    (swe.houses_armc follows a slightly different internal convention and
-    does not reproduce houses_ex exactly).
+    Method: the rising degree fixes the meridian, and the meridian fixes the
+    houses. A degree rises when the sidereal time is 90 degrees less than its
+    oblique ascension, that is its right ascension less its ascensional
+    difference at this latitude.
     """
     kp._setup()
+    sidereal = kp._houses(jd, latitude, longitude_geo)
+    tropical, _ascmc = swe.houses_ex(jd, latitude, longitude_geo, b'P')
+    shift = tropical[0] - sidereal[0]             # the ayanamsa of the moment
+    obliquity = swe.calc_ut(jd, swe.ECL_NUT)[0][0]
 
-    def cusps_at(j: float):
-        return kp._houses(j, latitude, longitude_geo)
+    lon, eps, lat = map(math.radians, (asc_target + shift, obliquity, latitude))
+    right_ascension = math.atan2(math.sin(lon) * math.cos(eps), math.cos(lon))
+    declination = math.asin(math.sin(lon) * math.sin(eps))
+    ascensional_difference = math.asin(math.tan(lat) * math.tan(declination))
+    meridian = math.degrees(right_ascension - ascensional_difference) - 90.0
 
-    def asc_at(j: float) -> float:
-        return cusps_at(j)[0]
-
-    t0 = jd
-    a0 = asc_at(t0)
-    want = kp._norm(asc_target - a0)          # 0 .. 360, measured from t0
-
-    lo, hi = t0, t0 + 1.00274                 # one sidereal day
-    for _ in range(50):                       # to the last bit of a Julian Day
-        mid = (lo + hi) / 2.0
-        if kp._norm(asc_at(mid) - a0) < want:
-            lo = mid
-        else:
-            hi = mid
-    cusps = cusps_at((lo + hi) / 2.0)
+    found, _ascmc = swe.houses_armc(kp._norm(meridian), latitude, obliquity, b'P')
+    cusps = [kp._norm(c - shift) for c in found[:12]]
+    if abs((cusps[0] - asc_target + 180.0) % 360.0 - 180.0) > 1e-6:
+        raise ArithmeticError("the houses found do not belong to this Ascendant")
     # The Ascendant sits exactly ON a boundary, so the last trace of rounding
     # would decide its sub lord, and that of the opposite cusp. Set both.
     cusps[0], cusps[6] = kp._norm(asc_target), _opposite(asc_target)

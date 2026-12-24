@@ -9,7 +9,12 @@ made twice.
 
 Coverage: 200,000 random longitudes, every nakshatra and pada boundary, all
 243 sub boundaries and all 2187 sub-sub boundaries, each probed one ulp
-either side, plus table-integrity invariants and the 249-row horary table.
+either side, the 249 horary starts typed as degrees, minutes and seconds,
+plus table-integrity invariants and the 249-row horary table.
+
+One rule is the engine's own: a point less than a billionth of a degree under
+a boundary counts as on it, because an angle from a book (3 deg 40 min) often
+becomes a float a hair too low.
 
 Exit code 0 = everything agrees.
 """
@@ -86,10 +91,13 @@ def engine_chain(lon):
             "sub_lord": c.sub_lord, "sub_sub_lord": c.sub_sub_lord}
 
 
+HAIR = F(1, 10 ** 9)
+
+
 def compare(values, label):
     bad = []
     for lon in values:
-        g, r = engine_chain(lon), ref_chain(lon)
+        g, r = engine_chain(lon), ref_chain(F(lon) + HAIR)
         if g != r:
             bad.append((lon, {k: (g[k], r[k]) for k in r if g[k] != r[k]}))
     mark = "OK  " if not bad else "FAIL"
@@ -133,6 +141,16 @@ def main():
 
     failures += compare([0.0, 1e-13, 30.0, 180.0, 359.9999999999999],
                         "wrap and sign extremes")
+
+    # Every horary division begins at a whole second of arc.
+    typed = 0
+    for r in kp._HORARY_249:
+        sec = round(r["start"] * 3600)
+        lon = sec // 3600 + sec // 60 % 60 / 60 + sec % 60 / 3600
+        typed += engine_chain(lon) == ref_chain(F(sec, 3600))
+    print(f"  [{'OK  ' if typed == 249 else 'FAIL'}] "
+          f"{'249 starts typed as degrees, minutes, seconds':<44} {typed:>8,} right")
+    failures += 249 - typed
 
     print("\nTable integrity")
     checks = [

@@ -1,4 +1,4 @@
-# From kp-astrology 0.2.0, significators.py. Change it there; see tools/engine_from_package.py.
+# From kp-astrology 0.2.1, significators.py. Change it there; see tools/engine_from_package.py.
 """
 Significators: the four-level house table and what each planet signifies.
 
@@ -129,9 +129,9 @@ def _agency_houses(node_name: str, chart: kp.Chart, idx: ChartIndex) -> Set[int]
     return houses
 
 
-def houses_signified_by_planet(name: str, chart: kp.Chart, idx: ChartIndex,
-                               include_sub: bool = False) -> Set[int]:
-    """Full KP signification: star lord (primary) + own houses + node agency."""
+def houses_signified_by_planet(name: str, chart: kp.Chart, idx: ChartIndex) -> Set[int]:
+    """Full KP signification: star lord (primary) + own houses + node agency.
+    The one place where this is decided, for every planet in every role."""
     houses: Set[int] = set()
     houses |= _own_houses(name, idx)
     sl = idx.star_lord_of.get(name)
@@ -141,26 +141,12 @@ def houses_signified_by_planet(name: str, chart: kp.Chart, idx: ChartIndex,
             houses |= _agency_houses(sl, chart, idx)
     if name in NODES:
         houses |= _agency_houses(name, chart, idx)
-    if include_sub:
-        sub = idx.sub_lord_of.get(name)
-        if sub and sub in idx.planet_by_name:
-            houses |= _own_houses(sub, idx)
-            if sub in NODES:
-                houses |= _agency_houses(sub, chart, idx)
     return houses
 
 
 def sub_lord_signifies(name: str, chart: kp.Chart, idx: ChartIndex) -> Set[int]:
-    sub = idx.sub_lord_of.get(name)
-    if not sub or sub not in idx.planet_by_name:
-        return set()
-    houses = _own_houses(sub, idx)
-    sl = idx.star_lord_of.get(sub)
-    if sl and sl in idx.planet_by_name:
-        houses |= _own_houses(sl, idx)
-    if sub in NODES:
-        houses |= _agency_houses(sub, chart, idx)
-    return houses
+    """The houses signified by the planet's sub lord."""
+    return houses_signified_by_planet(idx.sub_lord_of[name], chart, idx)
 
 
 def gatekeeper_verdict(name: str, group: Set[int], negating: Set[int],
@@ -196,6 +182,14 @@ class HouseSignificators:
                 if pl not in out:
                     out.append(pl)
         return out
+
+    def plain(self) -> "HouseSignificators":
+        """The four levels without the names that are there only through Rahu or
+        Ketu, as many books print them. For comparing; every judgment here uses
+        the full lists."""
+        return HouseSignificators(self.house, **{
+            level: [n for n in getattr(self, level)
+                    if n not in self.through_nodes.get(level, [])] for level in "ABCD"})
 
 
 def house_significators(house: int, chart: kp.Chart, idx: ChartIndex) -> HouseSignificators:
